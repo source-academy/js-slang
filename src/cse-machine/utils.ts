@@ -250,7 +250,7 @@ export const envChanging = (command: ControlItem): boolean => {
       (type === InstrType.APPLICATION && (command as AppInstr).numOfArgs > 0)
     );
   } else {
-    // TODO deal with scheme control items
+    // TODO(#2130) deal with scheme control items
     // for now, as per the CSE machine paper,
     // we decide to ignore environment optimizations
     // for scheme control items :P
@@ -258,7 +258,7 @@ export const envChanging = (command: ControlItem): boolean => {
   }
 };
 
-// TODO: This type guard does not seem to be doing what it thinks its doing
+// TODO(#2130): This type guard does not seem to be doing what it thinks its doing
 /**
  * To determine if the function is simple.
  * Simple functions contain a single return statement.
@@ -524,7 +524,7 @@ export const checkNumberOfArguments = (
   } else if (callee instanceof Continuation) {
     // Continuations have variadic arguments,
     // and so we can let it pass
-    // TODO: in future, if we can somehow check the number of arguments
+    // TODO(#2130): in future, if we can somehow check the number of arguments
     // expected by the continuation, we can add a check here.
     return undefined;
   }

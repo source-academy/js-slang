@@ -55,7 +55,7 @@
     "build:evaluators": "node scripts/build-evaluators.mjs",
     "autocomplete": "node ./scripts/autocomplete.mjs",
     "jsdoc": "node ./scripts/docs.mjs",
-    "eslint": "eslint --concurrency=auto src scripts",
+    "eslint": "eslint --concurrency=auto src scripts eslint.config.mjs && node --test eslint-rules/todo-needs-issue.test.mjs",
     "format": "prettier --write \"src/**/*.{ts,tsx}\"",
     "format:ci": "prettier --list-different \"src/**/*.{ts,tsx}\"",
     "test": "vitest",

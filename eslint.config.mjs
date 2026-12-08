@@ -5,6 +5,7 @@ import { defineConfig } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 import globals from 'globals'
 import * as importPlugin from 'eslint-plugin-import'
+import todoNeedsIssue from './eslint-rules/todo-needs-issue.mjs'
 
 export default defineConfig(
   {
@@ -12,6 +13,11 @@ export default defineConfig(
     ignores: ['dist', 'src/__tests__/sicp', '**/*.snap']
   },
   ...tseslint.configs.recommended,
+  {
+    files: ['src/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}', 'scripts/**/*.{js,mjs,cjs,ts,mts,cts}', 'eslint.config.mjs'],
+    plugins: { local: { rules: { 'todo-needs-issue': todoNeedsIssue } } },
+    rules: { 'local/todo-needs-issue': 'error' }
+  },
   {
     languageOptions: {
       globals: {
@@ -40,9 +46,9 @@ export default defineConfig(
           }]
         }
       ],
-      'no-var': 'off', // TODO: Remove
+      'no-var': 'off', // TODO(#2133): Remove
       'object-shorthand': ['warn', 'properties'],
-      'prefer-const': 'off', // TODO: Remove
+      'prefer-const': 'off', // TODO(#2133): Remove
       'prefer-rest-params': 'off',
     }
   },
@@ -64,7 +70,7 @@ export default defineConfig(
       '@typescript-eslint/explicit-function-return-type': 'off',
       '@typescript-eslint/explicit-module-boundary-types': 'off',
       '@typescript-eslint/interface-name-prefix': 'off',
-      '@typescript-eslint/no-base-to-string': 'off', // TODO: Remove
+      '@typescript-eslint/no-base-to-string': 'off', // TODO(#2133): Remove
       '@typescript-eslint/no-duplicate-type-constituents': 'off',
       '@typescript-eslint/no-empty-function': 'off',
       '@typescript-eslint/no-explicit-any': 'off',
@@ -101,7 +107,7 @@ export default defineConfig(
     },
     rules: {
       'no-empty-pattern': 'off',
-      'vitest/expect-expect': 'off', // TODO turn this back on
+      'vitest/expect-expect': 'off', // TODO(#2133) turn this back on
       'vitest/no-conditional-expect': 'off',
       'vitest/no-disabled-tests': 'off',
       'vitest/no-focused-tests': ['warn', { fixable: false }],

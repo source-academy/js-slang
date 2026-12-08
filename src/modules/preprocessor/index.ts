@@ -51,7 +51,7 @@ export default async function preprocessFileImports(
 
   if (context.variant === Variant.TYPED) {
     // Load typed source modules into context first to ensure that the type checker has access to all types.
-    // TODO: This is a temporary solution, and we should consider a better way to handle this.
+    // TODO(#2134): This is a temporary solution, and we should consider a better way to handle this.
     try {
       await loadSourceModuleTypes(
         new Set<string>(['rune', 'curve']),

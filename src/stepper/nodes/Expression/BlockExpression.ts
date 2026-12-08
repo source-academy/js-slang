@@ -7,7 +7,7 @@ import type { StepperStatement } from '../Statement';
 import type { RedexInfo } from '../..';
 import { InternalRuntimeError } from '../../../errors/base';
 
-// TODO: add docs, because this is a block expression, not a block statement, and this does not follow official estree spec
+// TODO(#2132): add docs, because this is a block expression, not a block statement, and this does not follow official estree spec
 export class StepperBlockExpression extends StepperBaseNode<BlockStatement> {
   constructor(
     public readonly body: StepperStatement[],

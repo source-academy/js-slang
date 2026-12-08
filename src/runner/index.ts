@@ -143,7 +143,7 @@ export async function sourceFilesRunner(
   const { files, verboseErrors, program: preprocessedProgram } = preprocessResult;
 
   context.variant = determineVariant(context, options);
-  // FIXME: The type checker does not support the typing of multiple files, so
+  // FIXME(#2134): The type checker does not support the typing of multiple files, so
   //        we only push the code in the entrypoint file. Ideally, all files
   //        involved in the program evaluation should be type-checked. Either way,
   //        the type checker is currently not used at all so this is not very

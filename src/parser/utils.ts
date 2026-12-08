@@ -116,7 +116,7 @@ export function looseParse(programStr: string, context: Context): Program {
 }
 
 /**
- * TODO
+ * Parse and validate a program using the typed parser.
  *
  * @param programStr program string
  * @param context js-slang context
