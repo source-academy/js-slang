@@ -7,7 +7,7 @@ import type { EnvTree } from './createContext';
 import type Heap from './cse-machine/heap';
 import type { Control, Stash } from './cse-machine/interpreter';
 import type { SourceError } from './errors/base';
-import type { Chapter, LanguageOptions, Variant } from './langs';
+import type { Chapter, LanguageOptions } from './langs';
 import type { LoadedBundle, ModuleContext } from './modules/moduleTypes';
 
 /**
@@ -136,7 +136,6 @@ export interface Context<T = any> {
    * Describes the strategy / paradigm to be used for evaluation
    * Examples: concurrent
    */
-  variant: Variant;
 
   /**
    * Describes the custom language option to be used for evaluation

@@ -1,11 +1,10 @@
 // Variable determining chapter of Source is contained in this file.
 
 import { GLOBAL } from './constants';
-import { call_with_current_continuation } from './cse-machine/continuations';
 import Heap from './cse-machine/heap';
 import { GeneralRuntimeError } from './errors/base';
 import { InvalidParameterTypeError } from './errors/rttcErrors';
-import { Chapter, Variant, type LanguageOptions } from './langs';
+import { Chapter, type LanguageOptions } from './langs';
 import { createEmptyModuleContexts } from './modules/utils';
 import * as list from './stdlib/list';
 import { list_to_vector } from './stdlib/list';
@@ -130,7 +129,6 @@ const createNativeStorage = (): NativeStorage => ({
 
 export const createEmptyContext = <T>(
   chapter: Chapter,
-  variant: Variant = Variant.DEFAULT,
   languageOptions: LanguageOptions = {},
   externalSymbols: string[],
   externalContext?: T,
@@ -148,7 +146,6 @@ export const createEmptyContext = <T>(
     debugger: createEmptyDebugger(),
     nativeStorage: createNativeStorage(),
     executionMethod: 'auto',
-    variant,
     languageOptions,
     moduleContexts: createEmptyModuleContexts(),
     unTypecheckedCode: [],
@@ -385,19 +382,6 @@ export function importBuiltins(context: Context, externalBuiltIns: Partial<Custo
       'apply_in_underlying_javascript(fun, args)',
       (fun: Function, args: Value) => fun.apply(fun, list_to_vector(args)),
     );
-
-    // Continuations for explicit-control variant
-    if (context.chapter >= 4) {
-      defineBuiltin(
-        context,
-        'call_cc(f)',
-        context.variant === Variant.EXPLICIT_CONTROL
-          ? call_with_current_continuation
-          : (_f: any) => {
-              throw new Error('call_cc is only available in Explicit-Control variant');
-            },
-      );
-    }
   }
 
   if (context.chapter === Chapter.LIBRARY_PARSER) {
@@ -450,7 +434,6 @@ export const defaultBuiltIns: CustomBuiltIns = {
 
 const createContext = <T>(
   chapter: Chapter = Chapter.SOURCE_1,
-  variant: Variant = Variant.DEFAULT,
   languageOptions: LanguageOptions = {},
   externalSymbols: string[] = [],
   externalContext?: T,
@@ -461,7 +444,6 @@ const createContext = <T>(
     return {
       ...createContext(
         Chapter.SOURCE_4,
-        variant,
         languageOptions,
         externalSymbols,
         externalContext,
@@ -471,13 +453,7 @@ const createContext = <T>(
     } as Context;
   }
 
-  const context = createEmptyContext(
-    chapter,
-    variant,
-    languageOptions,
-    externalSymbols,
-    externalContext,
-  );
+  const context = createEmptyContext(chapter, languageOptions, externalSymbols, externalContext);
 
   importBuiltins(context, externalBuiltIns);
   importPrelude(context);

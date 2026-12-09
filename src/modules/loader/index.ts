@@ -1,12 +1,6 @@
 import type { Context } from '../../types';
 import { WrongChapterForModuleError } from '../errors';
-import type {
-  ModuleInfo,
-  LoadedBundle,
-  ImportLoadingOptions,
-  PartialSourceModule,
-  Importer,
-} from '../moduleTypes';
+import type { ModuleInfo, LoadedBundle, ImportLoadingOptions } from '../moduleTypes';
 import { loadModuleBundleAsync, loadModuleTabsAsync } from './loaders';
 
 /**
@@ -49,27 +43,6 @@ export default async function loadSourceModules(
   const loadedObj = Object.fromEntries(loadedModules);
   context.nativeStorage.loadedModules = loadedObj;
   return loadedObj;
-}
-
-export async function loadSourceModuleTypes(
-  sourceModulesToImport: Set<string>,
-  context: Context,
-  sourceBundleImporter?: Importer<PartialSourceModule>,
-) {
-  const loadedModules = await Promise.all(
-    [...sourceModulesToImport].map(async moduleName => {
-      await initModuleContextAsync(moduleName, context);
-      const bundle = await loadModuleBundleAsync(moduleName, context, sourceBundleImporter);
-      return [moduleName, bundle] as [string, LoadedBundle];
-    }),
-  );
-  const loadedObj = Object.fromEntries(loadedModules);
-  sourceModulesToImport.forEach(module => {
-    context.nativeStorage.loadedModuleTypes[module] = loadedObj[module].type_map as Record<
-      string,
-      string
-    >;
-  });
 }
 
 export { MODULES_STATIC_URL, defaultSourceBundleImporter } from './importers';

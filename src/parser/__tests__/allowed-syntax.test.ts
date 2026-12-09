@@ -1,9 +1,8 @@
 import { describe, expect, test, vi } from 'vitest';
 import { parseError } from '../..';
-import { Chapter, Variant } from '../../langs';
+import { Chapter } from '../../langs';
 import { stripIndent } from '../../utils/formatters';
-import { expectFinishedResult, testSuccess } from '../../utils/testing';
-import { assertFinishedResultValue } from '../../utils/testing/misc';
+import { expectFinishedResult } from '../../utils/testing';
 import { mockContext } from '../../utils/testing/mocks';
 import { parse } from '../parser';
 
@@ -361,8 +360,3 @@ describe.each([
     }
   },
 );
-
-test('typeof operator is allowed in typed variant', async () => {
-  const { result } = await testSuccess(`typeof "0";`, { variant: Variant.TYPED });
-  assertFinishedResultValue(result, 'string');
-});

@@ -2,16 +2,11 @@ import { describe, expect, it, test } from 'vitest';
 import { parseError, runInContext } from '../..';
 import type { SourceError } from '../../errors/base';
 import { UndefinedVariableError } from '../../errors/errors';
-import { Chapter, Variant } from '../../langs';
+import { Chapter } from '../../langs';
 import { FatalSyntaxError } from '../../parser/errors';
 import { locationDummyNode } from '../../utils/ast/astCreator';
-import {
-  expectFinishedResult,
-  expectParsedError,
-  testFailure,
-  testSuccess,
-} from '../../utils/testing';
-import { assertFinishedResultValue, testWithChapters } from '../../utils/testing/misc';
+import { expectFinishedResult, expectParsedError, testSuccess } from '../../utils/testing';
+import { assertFinishedResultValue } from '../../utils/testing/misc';
 import { mockContext } from '../../utils/testing/mocks';
 import { htmlErrorHandlingScript } from '../htmlRunner';
 
@@ -135,7 +130,7 @@ test('Source builtins are accessible in fullJS program', async () => {
 });
 
 test('Simulate fullJS REPL', async () => {
-  const fullJSContext = mockContext(Chapter.FULL_JS, Variant.DEFAULT);
+  const fullJSContext = mockContext(Chapter.FULL_JS);
   const replStatements: [string, any][] = [
     ['const x = 1;', undefined],
     ['x;', 1],
@@ -168,60 +163,6 @@ describe('Error locations are handled well in fullJS', () => {
       return expectParsedError(snippet, Chapter.FULL_JS).toEqual(expected);
     },
   );
-});
-
-// Source Native Unit Tests
-
-describe('Additional JavaScript features are not available in Source Native', () => {
-  describe.each(JAVASCRIPT_CODE_SNIPPETS_NO_ERRORS.map(({ name, snippet }) => [name, snippet]))(
-    `%s`,
-    (_, snippet) => {
-      // Test all chapters from Source 1 - 4
-      testWithChapters(
-        Chapter.SOURCE_1,
-        Chapter.SOURCE_2,
-        Chapter.SOURCE_3,
-        Chapter.SOURCE_4,
-      )(async chapter => {
-        await testFailure(snippet, { chapter, variant: Variant.NATIVE });
-      });
-    },
-  );
-});
-
-describe('Functions in Source libraries (e.g. list, streams) are available in Source Native', () => {
-  describe('List functions are present in Source Native', () => {
-    // The following snippet is equivalent to sum(list(1..10))
-    const sourceNativeSnippet =
-      'accumulate((x, y) => x + y , 0, append(build_list(x => x + 1, 5), enum_list(6, 10)));';
-
-    // Test chapters from Source 2 - 4
-    testWithChapters(
-      Chapter.SOURCE_2,
-      Chapter.SOURCE_3,
-      Chapter.SOURCE_4,
-    )(chapter =>
-      expectFinishedResult(sourceNativeSnippet, { chapter, variant: Variant.NATIVE }).toStrictEqual(
-        55,
-      ),
-    );
-  });
-
-  describe('Stream functions are present in Source Native', () => {
-    // The following snippet is equivalent to sum(list(stream(1..10)))
-    const sourceNativeSnippet: string =
-      'accumulate((x, y) => x + y, 0, stream_to_list(stream_append(build_stream(x => x + 1, 5), enum_stream(6, 10))));';
-
-    // Test chapters from Source 3 - 4
-    testWithChapters(
-      Chapter.SOURCE_3,
-      Chapter.SOURCE_4,
-    )(chapter =>
-      expectFinishedResult(sourceNativeSnippet, { chapter, variant: Variant.NATIVE }).toStrictEqual(
-        55,
-      ),
-    );
-  });
 });
 
 // HTML Unit Tests

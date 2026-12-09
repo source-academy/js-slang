@@ -2,7 +2,7 @@ import { parse as acornParse, type Token, tokenizer } from 'acorn';
 import type es from 'estree';
 
 import { DEFAULT_ECMA_VERSION } from '../../constants';
-import type { Chapter, Variant } from '../../langs';
+import type { Chapter } from '../../langs';
 import type { Context, Node } from '../../types';
 import { ancestor, AncestorWalkerFn } from '../../utils/ast/walkers';
 import { DisallowedConstructError, FatalSyntaxError } from '../errors';
@@ -23,11 +23,9 @@ const mapToObj = <T>(map: Map<string, T>) =>
 
 export class SourceParser implements Parser<AcornOptions> {
   private chapter: Chapter;
-  private variant: Variant;
 
-  constructor(chapter: Chapter, variant: Variant) {
+  constructor(chapter: Chapter) {
     this.chapter = chapter;
-    this.variant = variant;
   }
 
   static tokenize(programStr: string, context: Context): Token[] {
@@ -100,7 +98,7 @@ export class SourceParser implements Parser<AcornOptions> {
   }
 
   toString(): string {
-    return `SourceParser{chapter: ${this.chapter}, variant: ${this.variant}}`;
+    return `SourceParser{chapter: ${this.chapter}}`;
   }
 
   private getDisallowedSyntaxes(): string[] {
@@ -113,11 +111,7 @@ export class SourceParser implements Parser<AcornOptions> {
 
   private getLangRules(): Rule<Node>[] {
     return defaultRules.filter(
-      (rule: Rule<Node>) =>
-        !(
-          (rule.disableFromChapter && this.chapter >= rule.disableFromChapter) ||
-          (rule.disableForVariants && rule.disableForVariants.includes(this.variant))
-        ),
+      (rule: Rule<Node>) => !(rule.disableFromChapter && this.chapter >= rule.disableFromChapter),
     );
   }
 }

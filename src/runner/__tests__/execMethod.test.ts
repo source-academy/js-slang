@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { runCodeInSource } from '..';
 import { parseError } from '../..';
-import { Chapter, Variant } from '../../langs';
+import { Chapter } from '../../langs';
 import type { ExecutionMethod } from '../../types';
 import { getChapterName, objectKeys } from '../../utils/misc';
 import { wrapWithSkipAndOnly } from '../../utils/testing/misc';
@@ -11,9 +11,6 @@ import runners, { type RunnerTypes } from '../sourceRunner';
 import type { Runner } from '../types';
 
 vi.spyOn(validator, 'validateAndAnnotate');
-
-// Required since the Typed variant tries to load modules
-vi.mock(import('../../modules/loader/loaders'));
 
 vi.mock(import('../sourceRunner'), async importOriginal => {
   const { default: actualRunners } = await importOriginal();
@@ -44,7 +41,6 @@ beforeEach(() => {
 
 interface TestCase {
   chapter?: Chapter;
-  variant?: Variant;
   code?: string;
   /**
    * Set this to simulate the options having
@@ -79,37 +75,26 @@ interface TestCase {
 const sourceCases: TestCase[] = [
   {
     chapter: Chapter.SOURCE_1,
-    variant: Variant.DEFAULT,
     expectedRunner: 'native',
     expectedPrelude: true,
     expectedValidate: true,
   },
   {
     chapter: Chapter.SOURCE_2,
-    variant: Variant.DEFAULT,
     expectedRunner: 'native',
     expectedPrelude: true,
     expectedValidate: true,
   },
   {
     chapter: Chapter.SOURCE_3,
-    variant: Variant.DEFAULT,
     expectedRunner: 'native',
     expectedPrelude: true,
     expectedValidate: true,
   },
   {
     chapter: Chapter.SOURCE_4,
-    variant: Variant.DEFAULT,
     expectedRunner: 'native',
     expectedPrelude: true,
-    expectedValidate: true,
-  },
-  {
-    contextMethod: 'native',
-    variant: Variant.NATIVE,
-    expectedRunner: 'fulljs',
-    expectedPrelude: false,
     expectedValidate: true,
   },
 ];
@@ -121,7 +106,6 @@ const fullJSCases: Chapter[] = [Chapter.FULL_JS];
 type TestObject = {
   code: string;
   chapter: Chapter;
-  variant: Variant;
   expectedPrelude: boolean;
   expectedValidate: boolean;
   expectedRunner: RunnerTypes;
@@ -154,14 +138,13 @@ function expectCalls(count: number, expected: RunnerTypes) {
 async function caseTester({
   code,
   chapter,
-  variant,
   contextMethod,
   optionMethod,
   expectedPrelude,
   expectedRunner,
   expectedValidate,
 }: TestObject) {
-  const context = mockContext(chapter, variant);
+  const context = mockContext(chapter);
   if (contextMethod !== undefined) {
     context.executionMethod = contextMethod;
   }
@@ -216,23 +199,22 @@ const testCases = wrapWithSkipAndOnly(
   function (desc: string, cases: TestCase[], timeout?: number) {
     this(desc, () => {
       const testEach = test.each(
-        cases.map(({ code, verboseErrors, contextMethod, chapter, variant, ...tc }, i) => {
+        cases.map(({ code, verboseErrors, contextMethod, chapter, ...tc }, i) => {
           chapter = chapter ?? Chapter.SOURCE_1;
-          variant = variant ?? Variant.DEFAULT;
-          const context = mockContext(chapter, variant);
+          const context = mockContext(chapter);
           if (contextMethod !== undefined) {
             context.executionMethod = contextMethod;
           }
 
           const chapterName = getChapterName(chapter);
-          let desc = `${i + 1}. Testing ${chapterName}, Variant: ${variant}, expected ${tc.expectedRunner} runner`;
+          let desc = `${i + 1}. Testing ${chapterName}, expected ${tc.expectedRunner} runner`;
           code = code ?? '';
           if (verboseErrors) {
             code = `"enable verbose";\n${code}`;
             desc += ' (verbose errors)';
           }
 
-          return [desc, { code, chapter, variant, ...tc }];
+          return [desc, { code, chapter, ...tc }];
         }),
       );
       if (timeout !== undefined) {
@@ -264,15 +246,6 @@ describe('Ensure that the correct runner is used for the given evaluation contex
   );
 
   testCases(
-    'Test explicit control variant',
-    sourceCases.map(tc => ({
-      ...tc,
-      variant: Variant.EXPLICIT_CONTROL,
-      expectedRunner: 'cse-machine',
-    })),
-  );
-
-  testCases(
     'Test FullJS cases',
     fullJSCases.flatMap((chapter): TestCase[] => {
       const fullCase: TestCase = {
@@ -288,17 +261,7 @@ describe('Ensure that the correct runner is used for the given evaluation contex
         verboseErrors: true,
       };
 
-      const variantCases = Object.values(Variant).map((variant): TestCase => ({
-        code: '',
-        variant,
-        chapter,
-        expectedPrelude: false,
-        expectedRunner: 'fulljs',
-        verboseErrors: false,
-        expectedValidate: false,
-      }));
-
-      return [fullCase, verboseErrorCase, ...variantCases];
+      return [fullCase, verboseErrorCase];
     }),
     10_000,
   );
@@ -308,7 +271,6 @@ describe('Ensure that the correct runner is used for the given evaluation contex
       code: '"enable verbose"; 0;',
       optionMethod: 'native',
       chapter: Chapter.SOURCE_4,
-      variant: Variant.DEFAULT,
       expectedPrelude: true,
       expectedRunner: 'native',
       expectedValidate: true,
@@ -318,7 +280,6 @@ describe('Ensure that the correct runner is used for the given evaluation contex
   //   code: '"enable verbose"; 0;',
   //   optionMethod: runner,
   //   chapter: Chapter.SOURCE_4,
-  //   variant: Variant.DEFAULT,
   //   expectedPrelude: true,
   //   expectedRunner: runner
   // })))
@@ -328,7 +289,6 @@ describe('Ensure that the correct runner is used for the given evaluation contex
       code: 'debugger; 0;',
       optionMethod: 'native',
       chapter: Chapter.SOURCE_4,
-      variant: Variant.DEFAULT,
       expectedPrelude: true,
       expectedRunner: 'native',
       expectedValidate: true,
@@ -339,7 +299,6 @@ describe('Ensure that the correct runner is used for the given evaluation contex
       code: '"enable verbose"; 0;',
       contextMethod: 'native',
       chapter: Chapter.SOURCE_4,
-      variant: Variant.DEFAULT,
       expectedPrelude: true,
       expectedRunner: 'native',
       expectedValidate: true,
@@ -350,7 +309,6 @@ describe('Ensure that the correct runner is used for the given evaluation contex
       code: 'debugger; 0;',
       contextMethod: 'native',
       chapter: Chapter.SOURCE_4,
-      variant: Variant.DEFAULT,
       expectedPrelude: true,
       expectedRunner: 'native',
       expectedValidate: true,
@@ -362,7 +320,6 @@ describe('Ensure that the correct runner is used for the given evaluation contex
       contextMethod: 'native',
       optionMethod: 'cse-machine',
       chapter: Chapter.SOURCE_4,
-      variant: Variant.DEFAULT,
       expectedPrelude: true,
       expectedRunner: 'cse-machine',
       expectedValidate: true,
@@ -372,7 +329,6 @@ describe('Ensure that the correct runner is used for the given evaluation contex
     caseTester({
       code: 'debugger; 0;',
       chapter: Chapter.SOURCE_4,
-      variant: Variant.DEFAULT,
       expectedPrelude: true,
       expectedRunner: 'cse-machine',
       expectedValidate: true,

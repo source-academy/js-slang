@@ -27,26 +27,6 @@ const configs = {
     dst: 'javascript_1/',
     libs: ['misc.js', 'math.js']
   },
-  'Source §1 Typed': {
-    readme: 'README_1_TYPED.md',
-    dst: 'source_1_typed/',
-    libs: ['misc.js', 'math.js']
-  },
-  'JavaScript §1 Typed': {
-    readme: 'README_1_TYPED.md',
-    dst: 'javascript_1_typed/',
-    libs: ['misc.js', 'math.js']
-  },
-  'Source §1 WebAssembly': {
-    readme: 'README_1_WASM.md',
-    dst: 'source_1_wasm/',
-    libs: ['empty.js']
-  },
-  'JavaScript §1 WebAssembly': {
-    readme: 'README_1_WASM.md',
-    dst: 'javascript_1_wasm/',
-    libs: ['empty.js']
-  },
   'Source §2': {
     readme: 'README_2.md',
     dst: 'source_2/',
@@ -55,16 +35,6 @@ const configs = {
   'JavaScript §2': {
     readme: 'README_2.md',
     dst: 'javascript_2/',
-    libs: ['auxiliary.js', 'misc.js', 'math.js', 'list.js']
-  },
-  'Source §2 Typed': {
-    readme: 'README_2_TYPED.md',
-    dst: 'source_2_typed/',
-    libs: ['auxiliary.js', 'misc.js', 'math.js', 'list.js']
-  },
-  'JavaScript §2 Typed': {
-    readme: 'README_2_TYPED.md',
-    dst: 'javascript_2_typed/',
     libs: ['auxiliary.js', 'misc.js', 'math.js', 'list.js']
   },
   'Source §3': {
@@ -94,32 +64,6 @@ const configs = {
       'pairmutator.js'
     ]
   },
-  'Source §3 Typed': {
-    readme: 'README_3_TYPED.md',
-    dst: 'source_3_typed/',
-    libs: [
-      'auxiliary.js',
-      'misc.js',
-      'math.js',
-      'list.js',
-      'stream.js',
-      'array.js',
-      'pairmutator.js'
-    ]
-  },
-  'JavaScript §3 Typed': {
-    readme: 'README_3_TYPED.md',
-    dst: 'javascript_3_typed/',
-    libs: [
-      'auxiliary.js',
-      'misc.js',
-      'math.js',
-      'list.js',
-      'stream.js',
-      'array.js',
-      'pairmutator.js'
-    ]
-  },
   'Source §4': {
     readme: 'README_4.md',
     dst: 'source_4/',
@@ -138,64 +82,6 @@ const configs = {
   'JavaScript §4': {
     readme: 'README_4.md',
     dst: 'javascript_4/',
-    libs: [
-      'auxiliary.js',
-      'misc.js',
-      'math.js',
-      'list.js',
-      'stream.js',
-      'array.js',
-      'pairmutator.js',
-      'mce.js'
-    ]
-  },
-  'Source §4 Explicit-Control': {
-    readme: 'README_4_EXPLICIT-CONTROL.md',
-    dst: 'source_4_explicit-control/',
-    libs: [
-      'auxiliary.js',
-      'misc.js',
-      'math.js',
-      'list.js',
-      'stream.js',
-      'array.js',
-      'pairmutator.js',
-      'mce.js',
-      'continuation.js'
-    ]
-  },
-  'JavaScript §4 Explicit-Control': {
-    readme: 'README_4_EXPLICIT-CONTROL.md',
-    dst: 'javascript_4_explicit-control/',
-    libs: [
-      'auxiliary.js',
-      'misc.js',
-      'math.js',
-      'list.js',
-      'stream.js',
-      'array.js',
-      'pairmutator.js',
-      'mce.js',
-      'continuation.js'
-    ]
-  },
-  'Source §4 Typed': {
-    readme: 'README_4_TYPED.md',
-    dst: 'source_4_typed/',
-    libs: [
-      'auxiliary.js',
-      'misc.js',
-      'math.js',
-      'list.js',
-      'stream.js',
-      'array.js',
-      'pairmutator.js',
-      'mce.js'
-    ]
-  },
-  'JavaScript §4 Typed': {
-    readme: 'README_4_TYPED.md',
-    dst: 'javascript_4_typed/',
     libs: [
       'auxiliary.js',
       'misc.js',
@@ -246,11 +132,6 @@ const configs = {
     readme: 'README_MCE.md',
     dst: 'MCE/',
     libs: ['mce.js']
-  },
-  CONTINUATION: {
-    readme: 'README_CONTINUATION.md',
-    dst: 'CONTINUATION/',
-    libs: ['continuation.js']
   },
   EV3: {
     readme: 'EV3_README.md',

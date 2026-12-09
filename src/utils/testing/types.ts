@@ -1,11 +1,11 @@
 import type { Context } from '../..';
-import type { Chapter, LanguageOptions, Variant } from '../../langs';
-import { CustomBuiltIns, Value } from '../../types';
+import type { Chapter, LanguageOptions } from '../../langs';
+import { CustomBuiltIns, ExecutionMethod, Value } from '../../types';
 
 export type TestOptions =
   | {
       chapter?: Chapter;
-      variant?: Variant;
+      executionMethod?: ExecutionMethod;
       testBuiltins?: TestBuiltins;
       languageOptions?: LanguageOptions;
       verboseErrors?: boolean;

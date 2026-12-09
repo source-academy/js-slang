@@ -4,9 +4,8 @@
  * The specs are the human source of truth:
  *
  *   docs/specs/source_typing.tex    - `\input` by source_1.tex, source_2.tex (and source_0,
- *                                     source_0_subst, and the typed/wasm variants)
- *   docs/specs/source_typing_3.tex  - `\input` by source_3.tex, source_4.tex (and
- *                                     source_3_typed, source_4_explicitcontrol)
+ *                                     source_0_subst)
+ *   docs/specs/source_typing_3.tex  - `\input` by source_3.tex, source_4.tex
  *
  * When a `.tex` table changes, update the transcription here in the same PR.
  * Deliberately do NOT parse the `.tex` at test time: a LaTeX parser in the test harness buys a

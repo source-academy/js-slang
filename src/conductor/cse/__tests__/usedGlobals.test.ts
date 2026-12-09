@@ -2,13 +2,13 @@ import { describe, expect, test } from 'vitest';
 
 import createContext from '../../../createContext';
 import { evaluate as cseEvaluate } from '../../../cse-machine/interpreter';
-import { Chapter, Variant } from '../../../langs';
+import { Chapter } from '../../../langs';
 import { parse } from '../../../parser/parser';
 import type { Context } from '../../../types';
 import { collectUsedGlobalNames } from '../usedGlobals';
 
 function analyse(code: string, chapter: Chapter = Chapter.SOURCE_3) {
-  const context: Context = createContext(chapter, Variant.DEFAULT);
+  const context: Context = createContext(chapter);
   // The prelude defines map/filter/accumulate in Source, so it has to run before those names
   // exist at all — exactly as SourceCseEvaluator does before its first chunk.
   if (context.prelude !== null) {

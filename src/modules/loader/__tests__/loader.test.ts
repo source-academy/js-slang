@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { Chapter, Variant } from '../../../langs';
+import { Chapter } from '../../../langs';
 import { mockContext, mockImportDeclaration } from '../../../utils/testing/mocks';
 import {
   ModuleConnectionError,
@@ -44,7 +44,7 @@ beforeEach(() => {
 
 describe('bundle loading', () => {
   test('Loading a single bundle', async () => {
-    const context = mockContext(Chapter.SOURCE_4, Variant.DEFAULT);
+    const context = mockContext(Chapter.SOURCE_4);
     moduleMocker.mockReturnValueOnce({
       foo() {
         return this.foo.name;
@@ -64,13 +64,13 @@ describe('bundle loading', () => {
   });
 
   test('Should throw ModuleConnectionError when unable to reach modules server', () => {
-    const context = mockContext(Chapter.SOURCE_4, Variant.DEFAULT);
+    const context = mockContext(Chapter.SOURCE_4);
     const promise = loadModuleBundleAsync('unknown_module', context);
     return expect(promise).rejects.toBeInstanceOf(ModuleConnectionError);
   });
 
   test('Loading a bundle preserves properties', async () => {
-    const context = mockContext(Chapter.SOURCE_4, Variant.DEFAULT);
+    const context = mockContext(Chapter.SOURCE_4);
 
     function foo() {
       return foo.name;

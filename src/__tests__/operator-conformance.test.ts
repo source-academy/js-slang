@@ -10,7 +10,7 @@
  * Why this is not already covered by `src/utils/__tests__/rttc.test.ts`: that suite unit-tests
  * `checkBinaryExpression` in isolation. Whether the engine *calls* it — for every operator, on
  * both operands, at the right chapter — is a different claim, and it is the one that breaks.
- * `transpileToFullJS` (Chapter.FULL_JS, Variant.NATIVE) skips
+ * `transpileToFullJS` (Chapter.FULL_JS) skips
  * `transformUnaryAndBinaryOperationsToFunctionCalls` altogether, so an engine can pass every rttc
  * unit test while enforcing none of this table.
  *

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import createContext from '../../createContext';
-import { Chapter, Variant } from '../../langs';
+import { Chapter } from '../../langs';
 import { parse } from '../../parser/parser';
 import { sandboxedEval } from '../evalContainer';
 import { transpile } from '../transpiler';
@@ -14,7 +14,7 @@ import { transpile } from '../transpiler';
  * program computes.
  */
 function runAsync(code: string, chapter: Chapter = Chapter.SOURCE_4): Promise<unknown> {
-  const context = createContext(chapter, Variant.DEFAULT, {}, []);
+  const context = createContext(chapter, {}, []);
   const program = parse(code, context)!;
   expect(program, `failed to parse: ${code}`).not.toBeNull();
   const { transpiled } = transpile(program, context, false, false, true);
@@ -25,7 +25,7 @@ function runAsync(code: string, chapter: Chapter = Chapter.SOURCE_4): Promise<un
 }
 
 function runSync(code: string, chapter: Chapter = Chapter.SOURCE_4) {
-  const context = createContext(chapter, Variant.DEFAULT, {}, []);
+  const context = createContext(chapter, {}, []);
   const program = parse(code, context)!;
   const { transpiled } = transpile(program, context, false, false, false);
   return sandboxedEval(transpiled, context.nativeStorage);
@@ -33,7 +33,7 @@ function runSync(code: string, chapter: Chapter = Chapter.SOURCE_4) {
 
 describe('async-mode transpilation', () => {
   test('the async IIFE actually returns a Promise', async () => {
-    const context = createContext(Chapter.SOURCE_4, Variant.DEFAULT, {}, []);
+    const context = createContext(Chapter.SOURCE_4, {}, []);
     const program = parse('1 + 1;', context)!;
     const { transpiled } = transpile(program, context, false, false, true);
     const result = sandboxedEval(transpiled, context.nativeStorage);
@@ -84,7 +84,7 @@ describe('async-mode transpilation', () => {
 
   test('display() output still reaches the host in async mode', async () => {
     const output: string[] = [];
-    const context = createContext(Chapter.SOURCE_4, Variant.DEFAULT, {}, [], undefined, {
+    const context = createContext(Chapter.SOURCE_4, {}, [], undefined, {
       rawDisplay: (v: unknown, s: string) => {
         output.push((s === undefined ? '' : s + ' ') + String(v));
         return v;

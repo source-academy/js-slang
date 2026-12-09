@@ -18,7 +18,7 @@ export function parse<TOptions extends AcornOptions>(
       parser = new FullJSParser();
       break;
     default:
-      parser = new SourceParser(context.chapter, context.variant);
+      parser = new SourceParser(context.chapter);
   }
 
   const ast: Program | null = parser.parse(programStr, context, options, throwOnError);

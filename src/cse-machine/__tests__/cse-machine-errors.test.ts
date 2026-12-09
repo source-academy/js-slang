@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { Chapter, Variant } from '../../langs';
+import { Chapter } from '../../langs';
 import { stripIndent } from '../../utils/formatters';
 import {
   expectFinishedResult,
@@ -29,11 +29,11 @@ const undefinedVariableVerbose = stripIndent`
 "enable verbose";
 im_undefined;
 `;
-const optionEC = { variant: Variant.EXPLICIT_CONTROL };
-const optionEC1 = { chapter: Chapter.SOURCE_1, variant: Variant.EXPLICIT_CONTROL };
-const optionEC2 = { chapter: Chapter.SOURCE_2, variant: Variant.EXPLICIT_CONTROL };
-const optionEC3 = { chapter: Chapter.SOURCE_3, variant: Variant.EXPLICIT_CONTROL };
-const optionEC4 = { chapter: Chapter.SOURCE_4, variant: Variant.EXPLICIT_CONTROL };
+const optionEC = { executionMethod: 'cse-machine' } as const;
+const optionEC1 = { chapter: Chapter.SOURCE_1, executionMethod: 'cse-machine' } as const;
+const optionEC2 = { chapter: Chapter.SOURCE_2, executionMethod: 'cse-machine' } as const;
+const optionEC3 = { chapter: Chapter.SOURCE_3, executionMethod: 'cse-machine' } as const;
+const optionEC4 = { chapter: Chapter.SOURCE_4, executionMethod: 'cse-machine' } as const;
 
 test('Undefined variable error is thrown', () => {
   return expectParsedError(undefinedVariable, optionEC).toEqual(
@@ -114,7 +114,7 @@ test('Error when assigning to builtin - verbose', async ({ expect }) => {
 
 test('Assigning to builtin error message differs from verbose version', () => {
   return expectDifferentParsedErrors(assignToBuiltin, assignToBuiltinVerbose, {
-    variant: Variant.EXPLICIT_CONTROL,
+    executionMethod: 'cse-machine',
   });
 });
 const assignToBuiltin1 = stripIndent`
@@ -143,7 +143,7 @@ test('Error when assigning to keyword - verbose', async ({ expect }) => {
 
 test('Assigning to keyword error message differs from verbose version', () => {
   return expectDifferentParsedErrors(assignToBuiltin1, assignToBuiltinVerbose1, {
-    variant: Variant.EXPLICIT_CONTROL,
+    executionMethod: 'cse-machine',
   });
 });
 
