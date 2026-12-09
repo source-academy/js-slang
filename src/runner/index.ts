@@ -9,7 +9,7 @@ import { defaultLinkerOptions } from '../modules/preprocessor/linker';
 import { parse } from '../parser/parser';
 import { hasImports } from '../transpiler/transpiler';
 import assert from '../utils/assert';
-import { validateAndAnnotate } from '../validator/validator';
+import { validateProgram } from '../validator/validator';
 import {
   defaultDocsImporter,
   defaultSourceBundleImporter,
@@ -51,7 +51,7 @@ async function sourceRunner(
     return runners.fulljs(program, context, theOptions);
   }
 
-  validateAndAnnotate(program, context);
+  validateProgram(program, context);
   if (context.errors.length > 0) {
     return {
       status: 'error',
