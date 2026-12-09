@@ -138,13 +138,6 @@ export class Control extends Stack<ControlItem> {
     });
     return itemsNew;
   }
-
-  public copy(): Control {
-    const newControl = new Control();
-    const stackCopy = super.getStack();
-    newControl.push(...stackCopy);
-    return newControl;
-  }
 }
 
 /**
@@ -153,13 +146,6 @@ export class Control extends Stack<ControlItem> {
 export class Stash extends Stack<Value> {
   public constructor() {
     super();
-  }
-
-  public copy(): Stash {
-    const newStash = new Stash();
-    const stackCopy = super.getStack();
-    newStash.push(...stackCopy);
-    return newStash;
   }
 }
 

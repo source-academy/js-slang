@@ -1,5 +1,4 @@
 import type es from 'estree';
-// import * as TypedES from '../../typeChecker/tsESTree'
 
 import type { IOptions } from '../..';
 import type { Context } from '../../types';

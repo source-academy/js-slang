@@ -132,18 +132,9 @@ export interface Context<T = any> {
   executionMethod: ExecutionMethod;
 
   /**
-   * Describes the strategy / paradigm to be used for evaluation
-   * Examples: concurrent
-   */
-
-  /**
    * Describes the custom language option to be used for evaluation
    */
   languageOptions: LanguageOptions;
-
-  /**
-   * Contains the evaluated code that has not yet been typechecked.
-   */
 
   /**
    * Storage container for module specific information and state
