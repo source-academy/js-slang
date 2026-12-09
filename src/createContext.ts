@@ -123,7 +123,6 @@ const createNativeStorage = (): NativeStorage => ({
   operators: new Map(Object.entries(operators)),
   evaller: null,
   loadedModules: {},
-  loadedModuleTypes: {},
   asyncCallDepth: 0,
 });
 
@@ -148,7 +147,6 @@ export const createEmptyContext = <T>(
     executionMethod: 'auto',
     languageOptions,
     moduleContexts: createEmptyModuleContexts(),
-    unTypecheckedCode: [],
     previousPrograms: [],
   };
 };

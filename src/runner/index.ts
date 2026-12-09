@@ -67,8 +67,6 @@ async function sourceRunner(
 
   // All runners after this point evaluate the prelude.
   if (context.prelude !== null && !options.isPrelude) {
-    context.unTypecheckedCode.push(context.prelude);
-
     const prelude = parse(context.prelude, context);
     if (prelude === null) return { status: 'error', context };
 
@@ -132,14 +130,7 @@ export async function sourceFilesRunner(
     };
   }
 
-  const { files, verboseErrors, program: preprocessedProgram } = preprocessResult;
-
-  // FIXME: The type checker does not support the typing of multiple files, so
-  //        we only push the code in the entrypoint file. Ideally, all files
-  //        involved in the program evaluation should be type-checked. Either way,
-  //        the type checker is currently not used at all so this is not very
-  //        urgent.
-  context.unTypecheckedCode.push(files[entrypointFilePath]);
+  const { verboseErrors, program: preprocessedProgram } = preprocessResult;
 
   context.previousPrograms.unshift(preprocessedProgram);
 
