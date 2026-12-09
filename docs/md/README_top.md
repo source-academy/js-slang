@@ -36,7 +36,5 @@ the Source Academy.
   
 #### <a href="javascript_4.pdf">Specification of JavaScript §4</a>
   
-#### <a href="javascript_1_infinite_loop_detection.pdf">Specification of JavaScript §1 Infinite Loop Detection</a>
-
 #### <a href="javascript_2_stepper.pdf">Specification of JavaScript §2 Stepper</a>
 
