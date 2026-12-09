@@ -35,7 +35,8 @@ type BreakStatement = Pair<'break_statement', null>
 type ContinueStatement = Pair<'continue_statement', null>
 
 // Parameters
-type Parameters = List<Name>
+type Parameters = List<Name | RestElement>
+type RestElement = Pair<'rest_element', Pair<Name, null>>
 
 // If-Statement
 type ConditionalStatement = Pair<
@@ -82,7 +83,11 @@ type UnaryOperatorCombination = Pair<
   'unary_operator_combination',
   Pair<UnaryOperator, Pair<Expression, null>>
 >
-type Application = Pair<'application', Pair<Expression, Pair<List<Expression>, null>>>
+type Application = Pair<
+  'application',
+  Pair<Expression, Pair<List<Expression | SpreadElement>, null>>
+>
+type SpreadElement = Pair<'spread_element', Pair<Expression, null>>
 type LambdaExpression = Pair<'lambda_expression', Pair<Parameters, Pair<Statement, null>>>
 type ConditionalExpression = Pair<
   'conditional_expression',
