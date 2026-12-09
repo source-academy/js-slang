@@ -27,7 +27,7 @@ type Promisify<O> = {
 };
 
 export function createTestContext(rawOptions: TestOptions = {}): TestContext {
-  const { chapter, variant, testBuiltins, languageOptions }: Exclude<TestOptions, Chapter> =
+  const { chapter, testBuiltins, languageOptions }: Exclude<TestOptions, Chapter> =
     typeof rawOptions === 'number'
       ? {
           chapter: rawOptions,
@@ -73,14 +73,7 @@ export function createTestContext(rawOptions: TestOptions = {}): TestContext {
     clearAllTimeout: testBuiltins?.clearAllTimeout ?? (_externalContext => {}),
   };
 
-  const evalContext = createContext(
-    chapter,
-    variant,
-    languageOptions,
-    [],
-    undefined,
-    customBuiltIns,
-  );
+  const evalContext = createContext(chapter, languageOptions, [], undefined, customBuiltIns);
   Object.entries(testBuiltins ?? {}).forEach(([key, value]) =>
     defineBuiltin(evalContext, key, value),
   );
@@ -94,7 +87,9 @@ export function createTestContext(rawOptions: TestOptions = {}): TestContext {
 export async function testInContext(code: string, rawOptions: TestOptions) {
   const options = processTestOptions(rawOptions);
   const context = createTestContext(options);
-  const result = await runInContext(code, context);
+  const result = await runInContext(code, context, {
+    executionMethod: options.executionMethod,
+  });
   return {
     verboseErrors: options.verboseErrors,
     context,

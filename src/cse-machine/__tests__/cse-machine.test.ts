@@ -1,13 +1,13 @@
 import { test, vi } from 'vitest';
-import { Chapter, Variant } from '../../langs';
+import { Chapter } from '../../langs';
 import { stripIndent } from '../../utils/formatters';
 import { expectFinishedResult, testSuccess } from '../../utils/testing';
 
 vi.mock(import('../../modules/loader/loaders'));
 
-const optionEC = { variant: Variant.EXPLICIT_CONTROL };
-const optionEC3 = { chapter: Chapter.SOURCE_3, variant: Variant.EXPLICIT_CONTROL };
-const optionEC4 = { chapter: Chapter.SOURCE_4, variant: Variant.EXPLICIT_CONTROL };
+const optionEC = { executionMethod: 'cse-machine' } as const;
+const optionEC3 = { chapter: Chapter.SOURCE_3, executionMethod: 'cse-machine' } as const;
+const optionEC4 = { chapter: Chapter.SOURCE_4, executionMethod: 'cse-machine' } as const;
 
 test('Simple tail call returns work', () => {
   return expectFinishedResult(

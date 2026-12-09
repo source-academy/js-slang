@@ -9,10 +9,8 @@ import {
 import { parse as acornLooseParse } from 'acorn-loose';
 import type { Program, SourceLocation } from 'estree';
 
-import type { Context } from '..';
 import { DEFAULT_ECMA_VERSION } from '../constants';
 import type { SourceError } from '../errors/base';
-import { validateAndAnnotate } from '../validator/validator';
 import { MissingSemicolonError, TrailingCommaError } from './errors';
 import type { AcornOptions, BabelOptions } from './types';
 
@@ -99,32 +97,6 @@ export function parseWithComments(
   }
 
   return [ast, comments];
-}
-
-/**
- * Parse program with error-tolerant acorn parser
- *
- * @param programStr program string
- * @param context js-slang context
- * @returns ast for program string
- */
-export function looseParse(programStr: string, context: Context): Program {
-  return acornLooseParse(
-    programStr,
-    createAcornParserOptions(DEFAULT_ECMA_VERSION, context.errors),
-  );
-}
-
-/**
- * TODO
- *
- * @param programStr program string
- * @param context js-slang context
- * @returns ast for program string
- */
-export function typedParse(programStr: string, context: Context): Program {
-  const ast: Program = looseParse(programStr, context);
-  return validateAndAnnotate(ast, context);
 }
 
 /**

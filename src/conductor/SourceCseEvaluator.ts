@@ -4,7 +4,7 @@ import { BasicEvaluator, type IRunnerPlugin } from '@sourceacademy/conductor/run
 import { CseMachinePlugin } from '@sourceacademy/runner-cse-machine';
 
 import createContext from '../createContext';
-import { Chapter, Variant } from '../langs';
+import { Chapter } from '../langs';
 import { Control, evaluate as cseEvaluate, Stash } from '../cse-machine/interpreter';
 import { parse } from '../parser/parser';
 import type { SourceError } from '../errors/base';
@@ -80,7 +80,7 @@ abstract class SourceCseEvaluatorBase extends BasicEvaluator {
       this.conductor.sendOutput((str === undefined ? '' : str + ' ') + String(value));
       return value;
     };
-    return createContext(this.chapter, Variant.DEFAULT, {}, [], undefined, {
+    return createContext(this.chapter, {}, [], undefined, {
       rawDisplay,
       alert: rawDisplay,
       prompt: () => this.conductor.tryRequestInput() ?? null,

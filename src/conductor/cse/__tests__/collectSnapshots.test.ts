@@ -10,7 +10,7 @@ import type { CseSnapshot } from '@sourceacademy/common-cse-machine';
 import { describe, expect, test } from 'vitest';
 
 import { Control, generateCSEMachineStateStream, Stash } from '../../../cse-machine/interpreter';
-import { Chapter, Variant } from '../../../langs';
+import { Chapter } from '../../../langs';
 import { parse } from '../../../parser/parser';
 import type { Context } from '../../../types';
 import * as seq from '../../../utils/statementSeqTransform';
@@ -20,7 +20,7 @@ import { collectSnapshots, SNAPSHOTS_PER_BATCH } from '../collectSnapshots';
 import { serializeValue } from '../serialize';
 
 function setup(code: string, chapter: Chapter = Chapter.SOURCE_3) {
-  const context: Context = createContext(chapter, Variant.DEFAULT);
+  const context: Context = createContext(chapter);
   const program = parse(code, context)!;
   expect(program).not.toBeNull();
   seq.transform(program);

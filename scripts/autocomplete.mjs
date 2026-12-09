@@ -26,8 +26,7 @@ const __dirname = pathlib.dirname(fileURLToPath(import.meta.url))
 const repoRoot = pathlib.join(__dirname, '..')
 
 /** Every `docs/lib/*.js` file that's part of Source §1-4's own builtin surface — not `auxiliary.js`
- * (internal `__access_export__`-style module-loader plumbing, never student-facing),
- * `continuation.js` (§4 Explicit-Control only, which has no Conductor evaluator yet — #2054), or
+ * (internal `__access_export__`-style module-loader plumbing, never student-facing), or
  * `ev3.js`/`parsetreetypes.js`/`empty.js` (EV3 hardware and jsdoc scaffolding, not part of any
  * Source chapter). Order matches `scripts/docs.mjs`'s own per-chapter `libs` lists. */
 const libFiles = [

@@ -37,11 +37,6 @@ import * as rttc from '../utils/rttc';
 import * as seq from '../utils/statementSeqTransform';
 import { checkProgramForUndefinedVariables } from '../validator/validator';
 import Closure from './closure';
-import {
-  Continuation,
-  isCallWithCurrentContinuation,
-  makeDummyContCallExpression,
-} from './continuations';
 import * as instr from './instrCreator';
 import { Stack } from './stack';
 import {
@@ -143,13 +138,6 @@ export class Control extends Stack<ControlItem> {
     });
     return itemsNew;
   }
-
-  public copy(): Control {
-    const newControl = new Control();
-    const stackCopy = super.getStack();
-    newControl.push(...stackCopy);
-    return newControl;
-  }
 }
 
 /**
@@ -158,13 +146,6 @@ export class Control extends Stack<ControlItem> {
 export class Stash extends Stack<Value> {
   public constructor() {
     super();
-  }
-
-  public copy(): Stash {
-    const newStash = new Stash();
-    const stackCopy = super.getStack();
-    newStash.push(...stackCopy);
-    return newStash;
   }
 }
 
@@ -774,58 +755,6 @@ const cmdEvaluators: CommandEvaluators = {
 
     if (!(func instanceof Closure || func instanceof Function)) {
       handleRuntimeError(context, new errors.CallingNonFunctionValueError(func, command.srcNode));
-    }
-
-    if (isCallWithCurrentContinuation(func)) {
-      // Check for number of arguments mismatch error
-      checkNumberOfArguments(context, func, args, command.srcNode);
-
-      // generate a continuation here
-      const contControl = control.copy();
-      const contStash = stash.copy();
-      const contEnv = context.runtime.environments.slice();
-
-      // at this point, the extra CALL instruction
-      // has been removed from the control stack.
-      // additionally, the single closure argument has been
-      // removed (as the parameter of call/cc) from the stash
-      // and additionally, call/cc itself has been removed from the stash.
-
-      const continuation = new Continuation(context, contControl, contStash, contEnv);
-
-      // Get the callee
-      const cont_callee: Value = args[0];
-
-      const dummyFCallExpression = makeDummyContCallExpression('f', 'cont');
-
-      // Prepare a function call for the continuation-consuming function
-      control.push(instr.appInstr(command.numOfArgs, dummyFCallExpression));
-
-      // push the argument (the continuation caller) back onto the stash
-      stash.push(cont_callee);
-
-      // finally, push the continuation onto the stash
-      stash.push(continuation);
-      return;
-    }
-
-    if (func instanceof Continuation) {
-      // Check for number of arguments mismatch error
-      checkNumberOfArguments(context, func, args, command.srcNode);
-
-      // get the C, S, E from the continuation
-      const contControl = func.getControl();
-      const contStash = func.getStash();
-      const contEnv = func.getEnv();
-
-      // update the C, S, E of the current context
-      control.setTo(contControl);
-      stash.setTo(contStash);
-      context.runtime.environments = contEnv;
-
-      // push the arguments back onto the stash
-      stash.push(...args);
-      return;
     }
 
     if (func instanceof Closure) {

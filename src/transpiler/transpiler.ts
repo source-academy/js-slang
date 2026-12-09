@@ -8,7 +8,7 @@ import type es from 'estree';
 import cloneDeep from 'lodash/cloneDeep';
 import { type RawSourceMap, SourceMapGenerator } from 'source-map';
 import { NATIVE_STORAGE_ID, UNKNOWN_LOCATION } from '../constants';
-import { Chapter, Variant } from '../langs';
+import { Chapter } from '../langs';
 import type { Context, NativeStorage, Node } from '../types';
 import * as create from '../utils/ast/astCreator';
 import {
@@ -715,7 +715,7 @@ function transpileToFullJS(
 /**
  * `isAsync` selects dual/async-mode compilation (see this file's module doc): every call in the
  * program routes through `await callIfFuncAndRightArgsAsync` instead of the plain trampoline, and
- * the whole chunk runs inside an async IIFE. Ignored for `Chapter.FULL_JS`/`Variant.NATIVE`
+ * the whole chunk runs inside an async IIFE. Ignored for `Chapter.FULL_JS`
  * (`transpileToFullJS`) — modules under that path are out of scope for now (see
  * source-academy/js-slang#2081).
  */
@@ -728,8 +728,6 @@ export function transpile(
 ): TranspiledResult {
   if (context.chapter === Chapter.FULL_JS) {
     return transpileToFullJS(program, context, true);
-  } else if (context.variant === Variant.NATIVE) {
-    return transpileToFullJS(program, context, false);
   } else {
     return transpileToSource(program, context, skipUndefined, isPrelude, isAsync);
   }

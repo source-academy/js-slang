@@ -4,11 +4,11 @@
  */
 
 import { test } from 'vitest';
-import { Chapter, Variant } from '../../langs';
+import { Chapter } from '../../langs';
 import { expectFinishedResult, expectParsedError } from '../../utils/testing';
 
-const optionEC = { variant: Variant.EXPLICIT_CONTROL };
-const optionEC3 = { chapter: Chapter.SOURCE_3, variant: Variant.EXPLICIT_CONTROL };
+const optionEC = { executionMethod: 'cse-machine' } as const;
+const optionEC3 = { chapter: Chapter.SOURCE_3, executionMethod: 'cse-machine' } as const;
 
 // This is bad practice. Don't do this!
 test('Calling unreachable results in error', () => {

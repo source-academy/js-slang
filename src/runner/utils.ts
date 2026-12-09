@@ -1,33 +1,11 @@
 import type { Program } from 'estree';
 
 import type { IOptions } from '..';
-import type { Variant } from '../langs';
 import { areBreakpointsSet } from '../stdlib/inspector';
 import type { Context } from '../types';
-import type { RecursivePartial } from '../utils/typeUtils';
 import { simple } from '../utils/ast/walkers';
 
 // Context Utils
-
-/**
- * Small function to determine the variant to be used
- * by a program, as both context and options can have
- * a variant. The variant provided in options will
- * have precedence over the variant provided in context.
- *
- * @param context The context of the program.
- * @param options Options to be used when
- *                running the program.
- *
- * @returns The variant that the program is to be run in
- */
-export function determineVariant(context: Context, options: RecursivePartial<IOptions>): Variant {
-  if (options.variant) {
-    return options.variant;
-  } else {
-    return context.variant;
-  }
-}
 
 export function determineExecutionMethod(
   theOptions: IOptions,

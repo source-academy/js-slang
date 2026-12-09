@@ -17,7 +17,6 @@ import assert from '../utils/assert';
 import { extractDeclarations } from '../utils/ast/helpers';
 import { validateFunctionArgCount } from '../utils/operators';
 import Closure from './closure';
-import { Continuation, isCallWithCurrentContinuation } from './continuations';
 import Heap from './heap';
 import * as instr from './instrCreator';
 import type { Control } from './interpreter';
@@ -513,20 +512,6 @@ export const checkNumberOfArguments = (
     } catch (error) {
       return handleRuntimeError(context, error);
     }
-  } else if (isCallWithCurrentContinuation(callee)) {
-    // call/cc should have a single argument
-    try {
-      validateFunctionArgCount(exp, args.length, 1, undefined, 'call_cc');
-    } catch (error) {
-      return handleRuntimeError(context, error);
-    }
-    return undefined;
-  } else if (callee instanceof Continuation) {
-    // Continuations have variadic arguments,
-    // and so we can let it pass
-    // TODO: in future, if we can somehow check the number of arguments
-    // expected by the continuation, we can add a check here.
-    return undefined;
   }
   // No need to check args for builtins, checking is done by callIfFuncAndRightArgs
   return undefined;

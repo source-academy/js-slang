@@ -1,11 +1,11 @@
 import { describe, test, vi } from 'vitest';
-import { Chapter, Variant } from '../../langs';
+import { Chapter } from '../../langs';
 import { getChapterName } from '../../utils/misc';
 import { expectFinishedResult } from '../../utils/testing';
 
 vi.mock(import('../../modules/loader/loaders'));
 
-type DescribeCase = [string, Chapter[], Variant[], string];
+type DescribeCase = [string, Chapter[], string];
 const describeCases: DescribeCase[] = [
   [
     'javascript',
@@ -17,33 +17,23 @@ const describeCases: DescribeCase[] = [
       Chapter.FULL_JS,
       Chapter.LIBRARY_PARSER,
     ],
-    [
-      Variant.DEFAULT,
-      Variant.DEFAULT,
-      Variant.DEFAULT,
-      Variant.DEFAULT,
-      Variant.DEFAULT,
-      Variant.DEFAULT,
-      Variant.DEFAULT,
-    ],
     'import { foo } from "one_module"; foo();',
   ],
 ];
 
 describe.each(describeCases)(
   'Ensuring that %s chapters are able to load modules',
-  (_, chapters, variants, code) => {
-    const chapterCases = chapters.map((chapterVal, index) => {
+  (_, chapters, code) => {
+    const chapterCases = chapters.map(chapterVal => {
       const chapterName = getChapterName(chapterVal);
-      const variant = variants[index];
-      return [`Testing ${chapterName}`, chapterVal, variant] as [string, Chapter, Variant];
+      return [`Testing ${chapterName}`, chapterVal] as [string, Chapter];
     });
 
     test.each(chapterCases)(
       '%s',
       { timeout: process.env.GITHUB_ACTIONS ? 20_000 : 10_000 },
-      (_, chapter, variant) => {
-        return expectFinishedResult(code, { chapter, variant }).toEqual('foo');
+      (_, chapter) => {
+        return expectFinishedResult(code, { chapter }).toEqual('foo');
       },
     );
   },

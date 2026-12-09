@@ -1,11 +1,9 @@
 import type es from 'estree';
-// import * as TypedES from '../../typeChecker/tsESTree'
 
 import type { IOptions } from '../..';
-import { Variant } from '../../langs';
 import type { Context } from '../../types';
 import type { RecursivePartial } from '../../utils/typeUtils';
-import loadSourceModules, { loadSourceModuleTypes } from '../loader';
+import loadSourceModules from '../loader';
 import type { FileGetter } from '../moduleTypes';
 import analyzeImportsAndExports from './analyzer';
 import defaultBundler, { type Bundler } from './bundler';
@@ -48,24 +46,6 @@ export default async function preprocessFileImports(
   bundler: Bundler = defaultBundler,
 ): Promise<PreprocessResult> {
   const importOptions = options?.importOptions;
-
-  if (context.variant === Variant.TYPED) {
-    // Load typed source modules into context first to ensure that the type checker has access to all types.
-    // TODO: This is a temporary solution, and we should consider a better way to handle this.
-    try {
-      await loadSourceModuleTypes(
-        new Set<string>(['rune', 'curve']),
-        context,
-        importOptions?.sourceBundleImporter,
-      );
-    } catch (error) {
-      context.errors.push(error);
-      return {
-        ok: false,
-        verboseErrors: false,
-      };
-    }
-  }
 
   // Parse all files into ASTs and build the import graph.
   const linkerResult = await parseProgramsAndConstructImportGraph(

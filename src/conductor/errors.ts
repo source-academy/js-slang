@@ -21,10 +21,8 @@ import { ErrorSeverity, ErrorType, type SourceError } from '../errors/base';
  * `ErrorType.TYPE` maps to the generic {@link EvaluatorError} rather than conductor's
  * `EvaluatorTypeError`, which requires structured `expected`/`actual` strings that a `SourceError`
  * does not expose — they are already baked into `explain()`. Inventing them would put a
- * "(expected X, got Y)" suffix on a message that reads fine without one. In practice this is moot
- * for now: `ErrorType.TYPE` belongs to the static type checker (`src/errors/typeErrors.ts`), which
- * only runs under `Variant.TYPED`. When the typed evaluators land, those errors carry enough
- * structure to be upgraded to `EvaluatorTypeError` properly.
+ * "(expected X, got Y)" suffix on a message that reads fine without one. Nothing in js-slang
+ * produces this type today, so the mapping is only a fallback.
  */
 export function toConductorError(error: SourceError): ConductorError {
   // `context.errors` is typed as `SourceError[]`, but js-slang does not always keep that promise:

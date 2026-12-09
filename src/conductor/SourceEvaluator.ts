@@ -3,7 +3,7 @@ import { BasicEvaluator, type IRunnerPlugin } from '@sourceacademy/conductor/run
 import { ModuleLoaderRunnerPlugin } from '@sourceacademy/runner-module-loader';
 
 import createContext from '../createContext';
-import { Chapter, Variant } from '../langs';
+import { Chapter } from '../langs';
 import { runFilesInContext } from '../index';
 import { parse } from '../parser/parser';
 import type { SourceError } from '../errors/base';
@@ -24,7 +24,7 @@ import {
 const DEFAULT_ENTRYPOINT = '/program.js';
 
 /**
- * Runs Source §1–4 (`Variant.DEFAULT`) under Conductor, on js-slang's transpiler.
+ * Runs Source §1–4 under Conductor, on js-slang's transpiler.
  *
  * `evaluateChunk` is the only thing implemented here: as of conductor 0.8.3 `BasicEvaluator`
  * already owns the REPL loop, emits `RunnerStatus.EVAL_READY`/`RUNNING`/`ERROR` around each chunk,
@@ -102,7 +102,7 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
       return value;
     };
 
-    this.context = createContext(chapter, Variant.DEFAULT, {}, [], undefined, {
+    this.context = createContext(chapter, {}, [], undefined, {
       rawDisplay,
       alert: rawDisplay,
       // js-slang's `prompt` is synchronous (`CustomBuiltIns.prompt` returns `string | null`), so it
@@ -178,7 +178,7 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
       // not the run's. Parsing into `this.context` appended them to the shared array, and
       // `runFilesInContext` then parsed the same chunk again and appended the same errors, so an
       // invalid chunk reported every diagnostic to the host twice.
-      program = parse(chunk, createContext(this.chapter, Variant.DEFAULT), {}, false);
+      program = parse(chunk, createContext(this.chapter), {}, false);
     } catch {
       return;
     }

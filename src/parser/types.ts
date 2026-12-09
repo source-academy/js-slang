@@ -1,6 +1,6 @@
 import type { Program } from 'estree';
 
-import { Chapter, Variant } from '../langs';
+import type { Chapter } from '../langs';
 import type { Context, Node, NodeTypeToNode } from '../types';
 import type { RuleError } from './errors';
 
@@ -20,7 +20,6 @@ export interface Parser<TOptions> {
 export interface Rule<T extends Node, U extends string = string> {
   name: U;
   disableFromChapter?: Chapter;
-  disableForVariants?: Variant[];
   checkers: {
     [K in T['type']]?: (node: NodeTypeToNode<K>, ancestors: Node[]) => RuleError<Node>[];
   };
@@ -35,12 +34,10 @@ export function defineRule<T extends Node['type'], U extends string>(
     [K in T]: (node: NodeTypeToNode<K>, ancestors: Node[]) => RuleError<Node>[];
   },
   disableFromChapter?: Chapter,
-  disableForVariants?: Variant[],
 ): Rule<NodeTypeToNode<T>, U> {
   return {
     name,
     checkers,
     disableFromChapter,
-    disableForVariants,
   };
 }
