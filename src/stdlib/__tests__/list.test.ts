@@ -908,6 +908,54 @@ describe('display_list', () => {
     ).toEqual('Line 1: display_list: Expected string for second argument, got true.');
   });
 
+  describe('list nodes that are shared', () => {
+    test('a list that is both an element and the tail of another pair', async () => {
+      const result = await testForDisplayResult(
+        stripIndent`
+          const x1 = list(2, 3);
+          display_list(list(x1, pair(1, x1)));
+          0;
+        `,
+      );
+      expect(result).toEqual(['list(list(2, 3), list(1, 2, 3))']);
+    });
+
+    test('a list built with append and map from a shared list', async () => {
+      const result = await testForDisplayResult(
+        stripIndent`
+          const x = list(list(2, 3));
+          display_list(append(x, map(l => pair(1, l), x)));
+          0;
+        `,
+      );
+      expect(result).toEqual(['list(list(2, 3), list(1, 2, 3))']);
+    });
+
+    test('a pair whose tail is a shared improper chain stays a pair', async () => {
+      const result = await testForDisplayResult(
+        stripIndent`
+          const t = pair(2, 3);
+          display_list(list(t, pair(1, t)));
+          0;
+        `,
+      );
+      expect(result).toEqual(['list([2, 3], [1, [2, 3]])']);
+    });
+
+    test('a cyclic list is not shown as a proper list', async () => {
+      const result = await testForDisplayResult(
+        stripIndent`
+          const xs = list(1, 2);
+          set_tail(tail(xs), xs);
+          display_list(list(xs, pair(0, xs)));
+          0;
+        `,
+        Chapter.SOURCE_3,
+      );
+      expect(result).toEqual(['list([1, [2, ...<circular>]], [0, [1, [2, ...<circular>]]])']);
+    });
+  });
+
   /**************
    * FUZZ TESTS *
    **************/
