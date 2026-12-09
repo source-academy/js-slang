@@ -40,4 +40,3 @@ the Source Academy.
 
 #### <a href="javascript_2_stepper.pdf">Specification of JavaScript §2 Stepper</a>
 
-#### <a href="javascript_3_type_inference.pdf">Specification of JavaScript §3 Type Inference</a>
