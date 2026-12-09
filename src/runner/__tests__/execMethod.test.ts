@@ -10,7 +10,7 @@ import * as validator from '../../validator/validator';
 import runners, { type RunnerTypes } from '../sourceRunner';
 import type { Runner } from '../types';
 
-vi.spyOn(validator, 'validateAndAnnotate');
+vi.spyOn(validator, 'validateProgram');
 
 vi.mock(import('../sourceRunner'), async importOriginal => {
   const { default: actualRunners } = await importOriginal();
@@ -180,7 +180,7 @@ async function caseTester({
 
     // If the validator is to be called, then it should've been called
     // with both the user program and the prelude
-    expect(validator.validateAndAnnotate).toHaveBeenCalledTimes(expectedValidate ? 2 : 1);
+    expect(validator.validateProgram).toHaveBeenCalledTimes(expectedValidate ? 2 : 1);
   } else {
     // If not, the runner should only have been called once
     const [call0] = expectCalls(1, expectedRunner);
@@ -190,7 +190,7 @@ async function caseTester({
 
     // If the validator is to be called, then it should've been called
     // with just the user program
-    expect(validator.validateAndAnnotate).toHaveBeenCalledTimes(expectedValidate ? 1 : 0);
+    expect(validator.validateProgram).toHaveBeenCalledTimes(expectedValidate ? 1 : 0);
   }
 }
 
