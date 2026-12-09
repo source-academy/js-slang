@@ -168,6 +168,6 @@ export function findAncestors(root: Node, identifier: Identifier): Node[] | unde
 const customWalker = {
   ...base,
   ImportSpecifier(node: ImportSpecifier, st: never, c: FullWalkerCallback<never>) {
-    c(node.imported, st, 'Expression');
+    c(node.local, st, 'Expression');
   },
 };
