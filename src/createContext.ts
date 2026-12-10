@@ -318,18 +318,12 @@ export function importBuiltins(context: Context, externalBuiltIns: Partial<Custo
     for (const name of mathLibraryNames) {
       const value = Math[name as keyof typeof Math];
       if (typeof value === 'function') {
-        if (name === 'max') {
+        if (name === 'max' || name === 'min' || name === 'hypot') {
+          const variadic: (...args: number[]) => number = Math[name];
           defineBuiltin(
             context,
-            'math_max(...values)',
-            (...args: number[]) => Math.max(...args),
-            true,
-          );
-        } else if (name === 'min') {
-          defineBuiltin(
-            context,
-            'math_min(...values)',
-            (...args: number[]) => Math.min(...args),
+            `math_${name}(...values)`,
+            (...args: number[]) => variadic(...args),
             true,
           );
         } else {
