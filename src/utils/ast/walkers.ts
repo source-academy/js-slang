@@ -96,8 +96,5 @@ export const findNodeAt: <TState>(
   base?: RecursiveVisitors<TState>,
   state?: TState,
 ) => Found<TState> | undefined = walkers.findNodeAt as any;
-export const findNodeAround: typeof findNodeAt = walkers.findNodeAround as any;
-
-export const findNodeAfter: typeof findNodeAt = walkers.findNodeAfter as any;
 
 export const base: AncestorVisitors<never> = walkers.base as any;
