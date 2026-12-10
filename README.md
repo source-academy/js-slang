@@ -23,6 +23,7 @@ Open-source implementations of the teaching language family _JavaScript §1_ to 
 - NodeJS v24: use the version in `.node-version` (see the [Node.js version](https://docs.sourceacademy.org/developer/node-version) page)
 - Python: On MacBook Pro with chip Apple M1 Pro, use python 3.10.12. Here is [the correct way to set Python 3 as default on a Mac](https://opensource.com/article/19/5/python-3-default-mac).
 - yarn: use the version specified in `package.json`. On macos, you may need to run `corepack enable`.
+- Windows: develop in WSL2 or Git Bash. Nothing in the setup, the scripts or the git hooks needs more than the `sh` that comes with Git for Windows, but js-slang is not tested natively on Windows. Building the documentation also needs `make` (and LaTeX, for the PDF specifications).
 
 ## Usage
 
@@ -89,7 +90,7 @@ $ cd docs/specs
 $ make        # to make the PDF documents using LaTeX
 ```
 
-**Note:** The documentation may not build on Windows, depending on your bash setup, [see above](https://github.com/source-academy/js-slang#requirements).
+**Note:** On Windows, build the documentation in WSL2 or Git Bash (see [Prerequisites](#prerequisites)); it needs `make`.
 
 Documentation on the JavaScript libraries are generated from inline documentation in the library sources, a copy of which are kept in `docs/lib/*.js`. The command `yarn jsdoc` generates the documentation and places it in the folder `docs/source`. You can test the documentation using a local server:
 
