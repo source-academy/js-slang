@@ -12,7 +12,7 @@ import type { Program, SourceLocation } from 'estree';
 import { DEFAULT_ECMA_VERSION } from '../constants';
 import type { SourceError } from '../errors/base';
 import { MissingSemicolonError, TrailingCommaError } from './errors';
-import type { AcornOptions, BabelOptions } from './types';
+import type { AcornOptions } from './types';
 
 /**
  * Generates options object for acorn parser
@@ -110,8 +110,3 @@ export const positionToSourceLocation = (position: Position, source?: string): S
   end: { ...position, column: position.column + 1 },
   source,
 });
-
-export const defaultBabelOptions: BabelOptions = {
-  sourceType: 'module',
-  plugins: ['typescript', 'estree'],
-};

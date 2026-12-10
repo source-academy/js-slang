@@ -11,9 +11,8 @@
   "project": ["src/**/*.ts", "scripts/**/*.mjs"],
   "ignoreBinaries": ["make"],
   // Used, but not through an import that knip can follow: the documentation script forks
-  // node_modules/jsdoc/jsdoc.js by path, and the evaluator bundles keep a literal
-  // require("acorn-class-fields") (see rollup.config.evaluator.mjs).
-  "ignoreDependencies": ["jsdoc", "acorn-class-fields"],
+  // node_modules/jsdoc/jsdoc.js by path.
+  "ignoreDependencies": ["jsdoc"],
   // The package is imported by deep paths (js-slang/dist/...), so an export that nothing in this
   // repository imports can still be API.
   "rules": { "exports": "off", "types": "off", "enumMembers": "off" }

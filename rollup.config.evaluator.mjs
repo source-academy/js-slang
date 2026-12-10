@@ -14,47 +14,6 @@ if (!EVALUATOR) {
   throw new Error('EVALUATOR env var must be set. Use scripts/build-evaluators.mjs.');
 }
 
-/**
- * Rewrites a handful of static `require('<literal>')` calls that live inside ES modules into
- * hoisted ESM imports, so rollup can resolve and bundle them.
- *
- * Needed for `src/parser/source/typed/typeParser.ts`, whose
- * `Parser.extend(tsPlugin, require('acorn-class-fields'))` runs at module top level.
- * `@rollup/plugin-commonjs` leaves it alone even with `transformMixedEsModules`, and in an IIFE
- * bundle `require` is a free variable — so the worker would die with a ReferenceError the moment
- * it loaded, before conductor had wired up any channel to report it on. Verified: without this,
- * the emitted bundle still contains a literal `require("acorn-class-fields")`.
- *
- * The call cannot simply be changed to an `import` in js-slang's source: the package is CommonJS
- * (`module.exports = fn`, no `.default`), and this project compiles with `module: commonjs` and
- * `esModuleInterop` off, so a default import emits `.default` (undefined) while a namespace import
- * is what the CJS build needs but breaks under rollup's interop. Keeping the fix at build time
- * leaves the published library's behaviour untouched.
- *
- * Approach borrowed from #2004.
- */
-function rewriteStaticRequires(modules) {
-  const pattern = new RegExp(`require\\((['"])(${modules.join('|')})\\1\\)`, 'g');
-  return {
-    name: 'rewrite-static-requires',
-    transform(code) {
-      pattern.lastIndex = 0;
-      if (!pattern.test(code)) return null;
-      pattern.lastIndex = 0;
-      const imports = new Map();
-      const replaced = code.replace(pattern, (_match, _quote, name) => {
-        const local = `__req_${name.replace(/[^a-zA-Z0-9]/g, '_')}`;
-        imports.set(name, local);
-        return local;
-      });
-      const header = [...imports]
-        .map(([name, local]) => `import ${local} from '${name}';`)
-        .join('\n');
-      return { code: `${header}\n${replaced}`, map: null };
-    },
-  };
-}
-
 const shim = name => fileURLToPath(new URL(`./scripts/evaluator-shims/${name}`, import.meta.url));
 
 // The frontend loads each evaluator into a Worker built from a blob: URL. A Worker has no
@@ -79,7 +38,6 @@ export default {
     banner: BROWSER_GLOBALS_BANNER,
   },
   plugins: [
-    rewriteStaticRequires(['acorn-class-fields']),
     replace({
       preventAssignment: true,
       values: { __EVALUATOR__: EVALUATOR },

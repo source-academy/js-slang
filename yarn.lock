@@ -65,7 +65,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/parser@npm:^7.19.4, @babel/parser@npm:^7.20.15, @babel/parser@npm:^7.29.0":
+"@babel/parser@npm:^7.20.15, @babel/parser@npm:^7.29.0":
   version: 7.29.8
   resolution: "@babel/parser@npm:7.29.8"
   dependencies:
@@ -1972,17 +1972,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"acorn-class-fields@npm:^1.0.0":
-  version: 1.0.0
-  resolution: "acorn-class-fields@npm:1.0.0"
-  dependencies:
-    acorn-private-class-elements: "npm:^1.0.0"
-  peerDependencies:
-    acorn: ^6 || ^7 || ^8
-  checksum: 10c0/061dc73b95801f844181cd81dfbb306856fc6e9b6d1f2230ade46ae5f84f303aba45682739c641579a474f702570f1d9a5ccaa09d97ebf24a53d55f6b7d32f11
-  languageName: node
-  linkType: hard
-
 "acorn-jsx@npm:^5.3.2":
   version: 5.3.2
   resolution: "acorn-jsx@npm:5.3.2"
@@ -1998,15 +1987,6 @@ __metadata:
   dependencies:
     acorn: "npm:^8.15.0"
   checksum: 10c0/169a85ad2df888586fe6eda2af9ff8fbcca7174ce83d00632cea5fffa73476218012af91be0cd6b68e4df6183baffa463506fd2ab54800903378140e679302fd
-  languageName: node
-  linkType: hard
-
-"acorn-private-class-elements@npm:^1.0.0":
-  version: 1.0.0
-  resolution: "acorn-private-class-elements@npm:1.0.0"
-  peerDependencies:
-    acorn: ^6.1.0 || ^7 || ^8
-  checksum: 10c0/26632c7d65957a1f3ee00aaec600901b9c69f0de132f4131f876ca230e38cca002dbf2c2bf83563445f1a5d187c4fd25ed9d35b11297e4834e81c8b5d49e36c6
   languageName: node
   linkType: hard
 
@@ -3883,7 +3863,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "js-slang@workspace:."
   dependencies:
-    "@babel/parser": "npm:^7.19.4"
     "@commander-js/extra-typings": "npm:^15.0.0"
     "@rollup/plugin-alias": "npm:^6.0.0"
     "@rollup/plugin-commonjs": "npm:^29.0.3"
@@ -3909,7 +3888,6 @@ __metadata:
     "@vitest/eslint-plugin": "npm:^1.3.4"
     "@vitest/ui": "npm:^4.0.4"
     acorn: "npm:^8.8.2"
-    acorn-class-fields: "npm:^1.0.0"
     acorn-loose: "npm:^8.0.0"
     acorn-walk: "npm:^8.0.0"
     astring: "npm:^1.4.3"

@@ -4,7 +4,6 @@ import type { Chapter } from '../langs';
 import type { Context, Node, NodeTypeToNode } from '../types';
 import type { RuleError } from './errors';
 
-export type { ParserOptions as BabelOptions } from '@babel/parser';
 export type { Options as AcornOptions } from 'acorn';
 
 export interface Parser<TOptions> {
