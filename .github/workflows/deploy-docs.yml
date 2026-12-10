@@ -42,7 +42,7 @@ jobs:
           deploy_key: ${{ secrets.DOCS_DEPLOY_SSH_KEY }}
           publish_dir: docs/source
           external_repository: source-academy/docs.sourceacademy.org
-          publish_branch: master
+          publish_branch: main
           keep_files: true
           # Mirrors how py-slang publishes into /python alongside the root - see
           # py-slang's deploy-docs.yml. https://docs.sourceacademy.org/javascript is the
@@ -72,7 +72,7 @@ jobs:
           deploy_key: ${{ secrets.DOCS_DEPLOY_SSH_KEY }}
           publish_dir: docs/source
           external_repository: source-academy/docs.sourceacademy.org
-          publish_branch: master
+          publish_branch: main
           # Do not wipe the branch: keep files published by other sources
           # (e.g. py-slang's Python docs under /python). Previously this used
           # force_orphan: true, which replaced the whole branch on every deploy.
