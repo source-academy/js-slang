@@ -2,11 +2,6 @@ import type es from 'estree';
 
 import type { AllowedDeclarations, Node, StatementSequence } from '../../types';
 
-export const debuggerStatement = (loc?: es.SourceLocation | null): es.DebuggerStatement => ({
-  type: 'DebuggerStatement',
-  loc,
-});
-
 export const locationDummyNode = (line: number, column: number, source: string | null) =>
   literal('Dummy', { start: { line, column }, end: { line, column }, source });
 
@@ -118,15 +113,6 @@ export const expressionStatement = (expression: es.Expression): es.ExpressionSta
   expression,
 });
 
-export const awaitExpression = (
-  argument: es.Expression,
-  loc?: es.SourceLocation | null,
-): es.AwaitExpression => ({
-  type: 'AwaitExpression',
-  argument,
-  loc,
-});
-
 export const blockArrowFunction = (
   params: es.Identifier[],
   body: es.Statement[] | es.BlockStatement | es.Expression,
@@ -134,21 +120,6 @@ export const blockArrowFunction = (
 ): es.ArrowFunctionExpression => ({
   type: 'ArrowFunctionExpression',
   expression: false,
-  generator: false,
-  params,
-  body: Array.isArray(body) ? blockStatement(body) : body,
-  loc,
-});
-
-export const functionExpression = (
-  params: es.Pattern[],
-  body: es.Statement[] | es.BlockStatement,
-  loc?: es.SourceLocation | null,
-  id?: es.Identifier,
-): es.FunctionExpression => ({
-  type: 'FunctionExpression',
-  id: id ?? null,
-  async: false,
   generator: false,
   params,
   body: Array.isArray(body) ? blockStatement(body) : body,
@@ -237,38 +208,6 @@ export const mutateToAwaitCallExpression = (
   mutatedNode.argument = call;
 };
 
-export const mutateToAssignmentExpression = (
-  node: Node,
-  left: es.Pattern,
-  right: es.Expression,
-) => {
-  node.type = 'AssignmentExpression';
-  const mutatedNode = node as es.AssignmentExpression;
-  mutatedNode.operator = '=';
-  mutatedNode.left = left;
-  mutatedNode.right = right;
-};
-
-export const mutateToExpressionStatement = (node: Node, expr: es.Expression) => {
-  node.type = 'ExpressionStatement';
-  const mutatedNode = node as es.ExpressionStatement;
-  mutatedNode.expression = expr;
-};
-
-export const mutateToReturnStatement = (node: Node, expr: es.Expression) => {
-  node.type = 'ReturnStatement';
-  const mutatedNode = node as es.ReturnStatement;
-  mutatedNode.argument = expr;
-};
-
-export const mutateToMemberExpression = (node: Node, obj: es.Expression, prop: es.Expression) => {
-  node.type = 'MemberExpression';
-  const mutatedNode = node as es.MemberExpression;
-  mutatedNode.object = obj;
-  mutatedNode.property = prop;
-  mutatedNode.computed = false;
-};
-
 export const logicalExpression = (
   operator: es.LogicalOperator,
   left: es.Expression,
@@ -281,20 +220,6 @@ export const logicalExpression = (
   right,
   loc,
 });
-
-export const mutateToConditionalExpression = (
-  node: Node,
-  test: es.Expression,
-  consequent: es.Expression,
-  alternate: es.Expression,
-) => {
-  node.type = 'ConditionalExpression';
-  node = node;
-  const mutatedNode = node as es.ConditionalExpression;
-  mutatedNode.test = test;
-  mutatedNode.consequent = consequent;
-  mutatedNode.alternate = alternate;
-};
 
 export const conditionalExpression = (
   test: es.Expression,
@@ -323,31 +248,6 @@ export const assignmentExpression = (
   operator: '=',
   left,
   right,
-  loc,
-});
-
-export const binaryExpression = (
-  operator: es.BinaryOperator,
-  left: es.Expression,
-  right: es.Expression,
-  loc?: es.SourceLocation | null,
-): es.BinaryExpression => ({
-  type: 'BinaryExpression',
-  operator,
-  left,
-  right,
-  loc,
-});
-
-export const unaryExpression = (
-  operator: es.UnaryOperator,
-  argument: es.Expression,
-  loc?: es.SourceLocation | null,
-): es.UnaryExpression => ({
-  type: 'UnaryExpression',
-  operator,
-  prefix: true,
-  argument,
   loc,
 });
 
@@ -414,17 +314,6 @@ export const ifStatement = (
   test,
   consequent,
   alternate,
-  loc,
-});
-
-export const whileStatement = (
-  body: es.BlockStatement,
-  test: es.Expression,
-  loc?: es.SourceLocation | null,
-): es.WhileStatement => ({
-  type: 'WhileStatement',
-  test,
-  body,
   loc,
 });
 

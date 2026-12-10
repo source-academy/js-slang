@@ -1,13 +1,5 @@
-import {
-  parse as acornParse,
-  parseExpressionAt as acornParseAt,
-  type Comment,
-  ecmaVersion,
-  type Node,
-  type Position,
-} from 'acorn';
-import { parse as acornLooseParse } from 'acorn-loose';
-import type { Program, SourceLocation } from 'estree';
+import { parseExpressionAt as acornParseAt, ecmaVersion, type Node, type Position } from 'acorn';
+import type { SourceLocation } from 'estree';
 
 import { DEFAULT_ECMA_VERSION } from '../constants';
 import type { SourceError } from '../errors/base';
@@ -65,38 +57,6 @@ export function parseAt(
   } catch {
     return null;
   }
-}
-
-/**
- * Parse a program, returning alongside comments found within that program
- *
- * @param programStr program string
- * @param ecmaVersion ECMA version
- * @returns tuple consisting of the parsed program, and a list of comments found within the program string
- */
-export function parseWithComments(
-  programStr: string,
-  ecmaVersion: ecmaVersion = DEFAULT_ECMA_VERSION,
-): [Program, Comment[]] {
-  let comments: Comment[] = [];
-  const acornOptions: AcornOptions = createAcornParserOptions(
-    ecmaVersion,
-    undefined,
-    {
-      onComment: comments,
-    },
-    undefined,
-  );
-
-  let ast: Program | undefined;
-  try {
-    ast = acornParse(programStr, acornOptions) as unknown as Program;
-  } catch {
-    comments = [];
-    ast = acornLooseParse(programStr, acornOptions);
-  }
-
-  return [ast, comments];
 }
 
 /**

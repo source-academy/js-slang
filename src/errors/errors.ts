@@ -7,21 +7,6 @@ import { stringify } from '../utils/stringify';
 import { getSourceVariableDeclaration } from '../utils/ast/helpers';
 import { RuntimeSourceError } from './base';
 
-//Wrap build-in function error in SourceError
-export class BuiltInFunctionError extends RuntimeSourceError<undefined> {
-  constructor(private readonly explanation: string) {
-    super(undefined);
-  }
-
-  public override explain() {
-    return this.explanation;
-  }
-
-  public override elaborate() {
-    return this.explain();
-  }
-}
-
 export class InterruptedError extends RuntimeSourceError<Node> {
   public override explain() {
     return 'Execution aborted by user.';
@@ -298,24 +283,6 @@ export class ConstAssignmentError extends RuntimeSourceError<Node> {
   }
 }
 
-export class GetPropertyError extends RuntimeSourceError<Node> {
-  constructor(
-    node: Node,
-    private readonly obj: Value,
-    private readonly prop: string,
-  ) {
-    super(node);
-  }
-
-  public override explain() {
-    return `Cannot read property ${this.prop} of ${stringify(this.obj)}.`;
-  }
-
-  public override elaborate() {
-    return 'TODO';
-  }
-}
-
 export class GetInheritedPropertyError extends RuntimeSourceError<Node> {
   constructor(
     node: Node,
@@ -327,24 +294,6 @@ export class GetInheritedPropertyError extends RuntimeSourceError<Node> {
 
   public override explain() {
     return `Cannot read inherited property ${this.prop} of ${stringify(this.obj)}.`;
-  }
-
-  public override elaborate() {
-    return 'TODO';
-  }
-}
-
-export class SetPropertyError extends RuntimeSourceError<Node> {
-  constructor(
-    node: Node,
-    private readonly obj: Value,
-    private readonly prop: string,
-  ) {
-    super(node);
-  }
-
-  public override explain() {
-    return `Cannot assign property ${this.prop} of ${stringify(this.obj)}.`;
   }
 
   public override elaborate() {

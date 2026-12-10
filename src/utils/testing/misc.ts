@@ -82,20 +82,6 @@ export function assertTruthy(cond: boolean): asserts cond {
   expect(cond).toBeTruthy();
 }
 
-/**
- * Convenience wrapper for testing multiple cases with the same
- * test function
- */
-export const testMultipleCases = wrapWithSkipAndOnly('test', function <
-  T extends Array<any>,
->(this: TestFunctions, cases: [string, ...T][], tester: (args: T, i: number) => void | Promise<void>, includeIndex?: boolean, timeout?: number) {
-  const withIndex = cases.map(([desc, ...c], i) => {
-    const newDesc = includeIndex ? `${i + 1}. ${desc}` : desc;
-    return [newDesc, i, ...c] as [string, number, ...T];
-  });
-  this.each(withIndex)('%s', (_, i, ...args) => tester(args, i), timeout);
-});
-
 type ChapterTestingFunction = (
   chapter: Chapter,
   context: VitestTestContext,

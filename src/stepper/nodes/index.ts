@@ -29,9 +29,4 @@ export { StepperStatement };
 export type StepperNode =
   StepperExpression | StepperStatement | StepperProgram | StepperVariableDeclarator;
 
-export type NodeTypeToStepperNode<T extends StepperNode['type']> = Extract<
-  StepperNode,
-  { type: T }
->;
-
 export const undefinedNode = new StepperLiteral('undefined', 'undefined');
