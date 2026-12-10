@@ -36,10 +36,8 @@
     "dist"
   ],
   "dependencies": {
-    "@babel/parser": "^7.19.4",
     "@commander-js/extra-typings": "^15.0.0",
     "acorn": "^8.8.2",
-    "acorn-class-fields": "^1.0.0",
     "acorn-loose": "^8.0.0",
     "acorn-walk": "^8.0.0",
     "astring": "^1.4.3",
