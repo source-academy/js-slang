@@ -101,6 +101,9 @@
     "typescript-eslint": "^8.46.3",
     "vitest": "^4.0.4"
   },
+  "resolutions": {
+    "node-gyp": "^13.2.0"
+  },
   "devEngines": {
     "packageManager": {
       "name": "yarn",
