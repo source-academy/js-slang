@@ -24,7 +24,7 @@ export function setModulesStaticURL(value: string) {
   internalUrlSetter(value);
 
   // Changing the backend url should clear the caches
-  // TODO: Do we want to memoize based on backend url?
+  // TODO(#2134): Do we want to memoize based on backend url?
   memoizedLoadModuleDocsAsync.cache.clear();
   memoizedLoadModuleManifestAsync.reset();
 }

@@ -59,7 +59,7 @@ let verboseErrors: boolean = false;
 
 export function parseError(errors: SourceError[], verbose: boolean = verboseErrors): string {
   const errorMessagesArr = errors.map(error => {
-    // FIXME: Either refactor the parser to output an ESTree-compliant AST, or modify the ESTree types.
+    // FIXME(#2131): Either refactor the parser to output an ESTree-compliant AST, or modify the ESTree types.
     const filePath = error.location?.source ? `[${error.location.source}] ` : '';
     const line = error.location?.start?.line ?? -1;
     const column = error.location?.start?.column ?? -1;
@@ -71,7 +71,7 @@ export function parseError(errors: SourceError[], verbose: boolean = verboseErro
     const explanation = error.explain();
 
     if (verbose) {
-      // TODO currently elaboration is just tagged on to a new line after the error message itself. find a better
+      // TODO(#2131) currently elaboration is just tagged on to a new line after the error message itself. find a better
       // way to display it.
       const elaboration = error.elaborate();
       return line < 1
@@ -121,7 +121,7 @@ export async function runFilesInContext(
     }
     result = await htmlRunner(code, context, options);
   } else {
-    // FIXME: Clean up state management so that the `parseError` function is pure.
+    // FIXME(#2131): Clean up state management so that the `parseError` function is pure.
     //        This is not a huge priority, but it would be good not to make use of
     //        global state.
     ({ result, verboseErrors } = await sourceFilesRunner(

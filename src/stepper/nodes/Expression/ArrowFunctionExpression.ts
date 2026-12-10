@@ -89,7 +89,7 @@ export class StepperArrowFunctionExpression
     return [...paramNames, ...bodyDeclarations];
   }
 
-  // TODO: Fix name handling for lambda
+  // TODO(#2132): Fix name handling for lambda
   public override substitute(
     id: StepperPattern,
     value: StepperExpression,

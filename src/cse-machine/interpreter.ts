@@ -826,7 +826,7 @@ const cmdEvaluators: CommandEvaluators = {
         // these functions like closures, and the tail of the "closures" will need to point
         // to where `stream` was called.
         //
-        // TODO: remove this condition if `stream` becomes a pre-defined function
+        // TODO(#2130): remove this condition if `stream` becomes a pre-defined function
         Object.defineProperties(result[1], {
           environment: { value: currentEnvironment(context), writable: true },
         });

@@ -323,7 +323,7 @@ export function isFunctionOfLength<T extends (...args: any[]) => any>(
 ): f is T;
 export function isFunctionOfLength<T extends number>(f: unknown, l: T): f is FunctionOfLength<T>;
 export function isFunctionOfLength(f: unknown, l: number) {
-  // TODO: Need a variation for rest parameters
+  // TODO(#2130): Need a variation for rest parameters
   return typeof f === 'function' && f.length === l;
 }
 
