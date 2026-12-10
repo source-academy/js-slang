@@ -327,7 +327,6 @@ export function rawDisplayList(
   xs: Value,
   prepend: string,
 ) {
-  const visited: Set<Value> = new Set(); // Everything is put into this set, values, arrays, and even objects if they exist
   const asListObjects: Map<NonEmptyList<Value>, NonEmptyList<Value> | ListObject> = new Map(); // maps original list nodes to new list nodes
 
   // We will convert list-like structures in xs to ListObject.
@@ -344,50 +343,52 @@ export function rawDisplayList(
     return asListObjects.get(curXs) || curXs;
   }
 
-  const pairsToProcess: Value[] = [xs];
-  // we need the guarantee that if there are any proper lists,
-  // then the nodes of the proper list appear as a subsequence of this array.
-  // We ensure this by always adding the tail after the current node is processed.
-  // This means that sometimes, we add the same pair more than once!
-  // But because we only process each pair once due to the visited check,
-  // and each pair can only contribute to at most 3 items in this array,
-  // this array has O(n) elements.
-  for (let i = 0; i < pairsToProcess.length; i++) {
-    const curXs = pairsToProcess[i];
-    if (visited.has(curXs)) {
+  const pairs: NonEmptyList<Value>[] = [];
+  const seen: Set<Value> = new Set();
+  const toVisit: Value[] = [xs];
+  while (toVisit.length > 0) {
+    const cur = toVisit.pop();
+    if (!is_pair(cur) || seen.has(cur)) {
       continue;
     }
-    visited.add(curXs);
-    if (!is_pair(curXs)) {
-      continue;
-    }
-    pairsToProcess.push(head(curXs), tail(curXs));
+    seen.add(cur);
+    pairs.push(cur as NonEmptyList<Value>);
+    toVisit.push(head(cur), tail(cur));
   }
 
-  function isListObject(x: Value): x is NonEmptyList<Value> {
-    return asListObjects.has(x);
+  // A pair is a proper list iff its tail chain ends in null, so every pair on one chain shares
+  // the answer. A chain that returns to a pair it has already passed is a cycle: not proper.
+  const isProper: Map<Value, boolean> = new Map();
+  for (const start of pairs) {
+    const chain: Value[] = [];
+    const onChain: Set<Value> = new Set();
+    let cur: Value = start;
+    let proper: boolean;
+    while (true) {
+      if (!is_pair(cur)) {
+        proper = is_null(cur);
+        break;
+      }
+      if (isProper.has(cur)) {
+        proper = isProper.get(cur)!;
+        break;
+      }
+      if (onChain.has(cur)) {
+        proper = false;
+        break;
+      }
+      chain.push(cur);
+      onChain.add(cur);
+      cur = tail(cur);
+    }
+    for (const node of chain) {
+      isProper.set(node, proper);
+    }
   }
 
-  // go through pairs in reverse to ensure the dependencies are resolved first
-  while (pairsToProcess.length > 0) {
-    const curXs = pairsToProcess.pop();
-    if (!is_pair(curXs)) {
-      continue;
-    }
-    const h = head(curXs);
-    const t = tail(curXs);
-
-    let newXs: Value;
-    if (isListObject(t)) {
-      const newTail = asListObjects.get(t)!;
-      newXs =
-        is_null(newTail) || newTail instanceof ListObject ? new ListObject(pair(h, t)) : pair(h, t);
-    } else {
-      newXs = is_null(t) ? new ListObject(pair(h, t)) : pair(h, t);
-    }
-
-    // @ts-ignore
-    asListObjects.set(curXs, newXs);
+  for (const curXs of pairs) {
+    const copy = pair(head(curXs), tail(curXs));
+    asListObjects.set(curXs, isProper.get(curXs) ? new ListObject(copy) : copy);
   }
 
   for (const curXs of asListObjects.values()) {
