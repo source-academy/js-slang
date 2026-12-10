@@ -36,36 +36,7 @@ $ yarn
 $ yarn build
 ```
 
-To add \"js-slang\" to your PATH, build it as per the above instructions, then run
-
-```bash
-$ cd dist
-$ npm link
-```
-
-If you do not wish to add \"js-slang\" to your PATH, replace \"js-slang\" with \"node dist/repl\" in the following examples.
-
-To try out a JavaScript sublanguage in a REPL, run
-
-```bash
-$ js-slang -c [chapter] # default: 1
-```
-
-You can set additional options:
-
-```{.}
-Usage: js-slang [PROGRAM_STRING] [OPTION]
-
-  -c, --chapter=CHAPTER set the JavaScript chapter number (i.e., 1-4)                                                          (default: 1)
-  -h, --help            display this help
-  -e, --eval            don't show REPL, only display output of evaluation
-```
-
-Hint: In `bash` you can take the `PROGRAM_STRING` out of a file as follows:
-
-```bash
-$ js-slang -n --chapter=1 -e "$(< my_source_program.js)"
-```
+js-slang has no command-line REPL: it runs as a [Conductor](https://github.com/source-academy/conductor) evaluator inside a host such as the Source Academy. To try a change, use your local js-slang in a local Source Academy, as described in [Using your js-slang in your local Source Academy](#using-your-js-slang-in-your-local-source-academy), and run the tests with `yarn test`.
 
 ## Documentation
 
