@@ -5118,6 +5118,36 @@ if (false) { 1;} else { 2;}
 "
 `;
 
+exports[`Expressions: Unary operators > Prim-unary-reduce test case 1`] = `
+"!true;
+[noMarker] Start of evaluation
+
+!true;
+[beforeMarker] Unary expression evaluated, boolean true negated.
+
+false;
+[afterMarker] Unary expression evaluated, boolean true negated.
+
+false;
+[noMarker] Evaluation complete
+"
+`;
+
+exports[`Expressions: Unary operators > Unary-reduce test case 1`] = `
+"-(1 + 2);
+[noMarker] Start of evaluation
+
+-(1 + 2);
+[beforeMarker] Binary expression 1 + 2 evaluated
+
+-3;
+[afterMarker] Binary expression 1 + 2 evaluated
+
+-3;
+[noMarker] Evaluation complete
+"
+`;
+
 exports[`Expressions: conditionals > Conditional-false-reduce test case 1`] = `
 "false ? 1 + 2 : 2 + 3;
 [noMarker] Start of evaluation
@@ -5189,6 +5219,114 @@ true ? 1 + 2 : 2 + 3;
 [afterMarker] Binary expression 1 + 2 evaluated
 
 3;
+[noMarker] Evaluation complete
+"
+`;
+
+exports[`Expressions: function application > Application-argument-reduce test case 1`] = `
+"((x, y) => x + y)(1, 2 + 3);
+[noMarker] Start of evaluation
+
+((x, y) => x + y)(1, 2 + 3);
+[beforeMarker] Binary expression 2 + 3 evaluated
+
+((x, y) => x + y)(1, 5);
+[afterMarker] Binary expression 2 + 3 evaluated
+
+((x, y) => x + y)(1, 5);
+[beforeMarker] 1, 5 substituted into x, y of (x, y) => x + y
+
+1 + 5;
+[afterMarker] 1, 5 substituted into x, y of (x, y) => x + y
+
+1 + 5;
+[beforeMarker] Binary expression 1 + 5 evaluated
+
+6;
+[afterMarker] Binary expression 1 + 5 evaluated
+
+6;
+[noMarker] Evaluation complete
+"
+`;
+
+exports[`Expressions: function application > Application-functor-reduce test case 1`] = `
+"(true ? x => x + 1 : x => x + 2)(5);
+[noMarker] Start of evaluation
+
+(true ? x => x + 1 : x => x + 2)(5);
+[beforeMarker] Conditional expression evaluated, condition is true, consequent evaluated
+
+(x => x + 1)(5);
+[afterMarker] Conditional expression evaluated, condition is true, consequent evaluated
+
+(x => x + 1)(5);
+[beforeMarker] 5 substituted into x of x => x + 1
+
+5 + 1;
+[afterMarker] 5 substituted into x of x => x + 1
+
+5 + 1;
+[beforeMarker] Binary expression 5 + 1 evaluated
+
+6;
+[afterMarker] Binary expression 5 + 1 evaluated
+
+6;
+[noMarker] Evaluation complete
+"
+`;
+
+exports[`Expressions: function application > Function-declaration-application-reduce test case 1`] = `
+"function f(x, y) { return x * y;}f(2, 3);
+[noMarker] Start of evaluation
+
+function f(x, y) { return x * y;}f(2, 3);
+[beforeMarker] Function f declared, parameter(s) x,y required
+
+f(2, 3);
+[afterMarker] Function f declared, parameter(s) x,y required
+
+f(2, 3);
+[beforeMarker] 2, 3 substituted into x, y of f
+
+2 * 3;
+[afterMarker] 2, 3 substituted into x, y of f
+
+2 * 3;
+[beforeMarker] Binary expression 2 * 3 evaluated
+
+6;
+[afterMarker] Binary expression 2 * 3 evaluated
+
+6;
+[noMarker] Evaluation complete
+"
+`;
+
+exports[`Expressions: function application > Function-definition-application-reduce test case 1`] = `
+"const f = (x, y) => x * y;f(2, 3);
+[noMarker] Start of evaluation
+
+const f = (x, y) => x * y;f(2, 3);
+[beforeMarker] Constant f declared and substituted into the rest of block
+
+f(2, 3);
+[afterMarker] Constant f declared and substituted into the rest of block
+
+f(2, 3);
+[beforeMarker] 2, 3 substituted into x, y of f
+
+2 * 3;
+[afterMarker] 2, 3 substituted into x, y of f
+
+2 * 3;
+[beforeMarker] Binary expression 2 * 3 evaluated
+
+6;
+[afterMarker] Binary expression 2 * 3 evaluated
+
+6;
 [noMarker] Evaluation complete
 "
 `;
