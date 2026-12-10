@@ -1383,6 +1383,27 @@ describe(`Expressions: Binary operators`, () => {
   });
 });
 
+describe(`Expressions: Unary operators`, () => {
+  //Unary-reduce:
+  test('Unary-reduce test case', () => {
+    const code = `
+      -(1 + 2);
+      `;
+    const steps = codify(acornParser(code));
+    expect(steps.join('\n')).toMatchSnapshot();
+    expect(steps[steps.length - 1]).toEqual('-3;\n[noMarker] Evaluation complete\n');
+  });
+  //Prim-unary-reduce:
+  test('Prim-unary-reduce test case', () => {
+    const code = `
+      !true;
+      `;
+    const steps = codify(acornParser(code));
+    expect(steps.join('\n')).toMatchSnapshot();
+    expect(steps[steps.length - 1]).toEqual('false;\n[noMarker] Evaluation complete\n');
+  });
+});
+
 describe(`Expressions: conditionals`, () => {
   //Conditional-predicate-reduce:
   test('Conditional-predicate-reduce test case', () => {
@@ -1406,6 +1427,49 @@ describe(`Expressions: conditionals`, () => {
     const steps = codify(acornParser(code));
     expect(steps.join('\n')).toMatchSnapshot();
     expect(steps[steps.length - 1]).toEqual('5;\n[noMarker] Evaluation complete\n');
+  });
+});
+
+describe(`Expressions: function application`, () => {
+  //Application-functor-reduce:
+  test('Application-functor-reduce test case', () => {
+    const code = `
+      (true ? x => x + 1 : x => x + 2)(5);
+      `;
+    const steps = codify(acornParser(code));
+    expect(steps.join('\n')).toMatchSnapshot();
+    expect(steps[steps.length - 1]).toEqual('6;\n[noMarker] Evaluation complete\n');
+  });
+  //Application-argument-reduce:
+  test('Application-argument-reduce test case', () => {
+    const code = `
+      ((x, y) => x + y)(1, 2 + 3);
+      `;
+    const steps = codify(acornParser(code));
+    expect(steps.join('\n')).toMatchSnapshot();
+    expect(steps[steps.length - 1]).toEqual('6;\n[noMarker] Evaluation complete\n');
+  });
+  //Function-declaration-application-reduce:
+  test('Function-declaration-application-reduce test case', () => {
+    const code = `
+      function f(x, y) {
+        return x * y;
+      }
+      f(2, 3);
+      `;
+    const steps = codify(acornParser(code));
+    expect(steps.join('\n')).toMatchSnapshot();
+    expect(steps[steps.length - 1]).toEqual('6;\n[noMarker] Evaluation complete\n');
+  });
+  //Function-definition-application-reduce:
+  test('Function-definition-application-reduce test case', () => {
+    const code = `
+      const f = (x, y) => x * y;
+      f(2, 3);
+      `;
+    const steps = codify(acornParser(code));
+    expect(steps.join('\n')).toMatchSnapshot();
+    expect(steps[steps.length - 1]).toEqual('6;\n[noMarker] Evaluation complete\n');
   });
 });
 
