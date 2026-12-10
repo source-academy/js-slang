@@ -66,7 +66,7 @@ function list(value1, value2, ...values) {}
  * <CODE>Theta(n)</CODE>, where <CODE>n</CODE> is the total number of data structures such as
  * pairs in the arguments.
  * @param {value} value1,value2,...,value_n - given values
- * @returns {value} given <CODE>x</CODE>
+ * @returns {value} the first of the given values
  */
 function draw_data(value1, value2, ...values) {}
 
