@@ -15,7 +15,8 @@ on:
   push:
     branches:
       - master
-  # Allows publishing a fix without waiting for the next push to master.
+      - main
+  # Allows publishing a fix without waiting for the next push to the default branch.
   workflow_dispatch:
 
 # Never let two deploys race: the later push should win rather than whichever job finishes last.
