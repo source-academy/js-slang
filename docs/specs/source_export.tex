@@ -1,3 +1,6 @@
-\subsection*{Export directives}
+\subsection*{Export declarations and directives}
 
-Export directives allow programs to export values from modules and bind them to names, so that they can be imported by other modules.  Export directives can only appear at the top-level, and hence can only export top-level variables.
+An export declaration (\texttt{export const}, \texttt{export function} and, where \texttt{let} is available, \texttt{export let}) declares a name and exports it, so that it can be imported by other modules.
+An export directive \texttt{export \{ $x$, $y$ \textbf{as} $z$ \};} exports top-level names that are declared elsewhere in the program, optionally under a different name.
+Export declarations and directives can only appear at the top-level, and hence can only export top-level variables.
+There is no default export. The JavaScript specifications do not specify how modules are programmed.
