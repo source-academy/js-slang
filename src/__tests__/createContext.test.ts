@@ -36,5 +36,12 @@ describe('importing builtins', () => {
       await expectFinishedResult('math_max(1, 2, 3);').resolves.toEqual(3);
       await expectFinishedResult('math_min(1, 2, 3);').resolves.toEqual(1);
     });
+
+    test('math_hypot takes any number of arguments', async () => {
+      await expectFinishedResult('math_hypot(3, 4);').resolves.toEqual(5);
+      await expectFinishedResult('math_hypot(2, 3, 6);').resolves.toEqual(7);
+      await expectFinishedResult('math_hypot(5);').resolves.toEqual(5);
+      await expectFinishedResult('math_hypot();').resolves.toEqual(0);
+    });
   });
 });

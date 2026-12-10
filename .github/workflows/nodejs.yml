@@ -52,6 +52,7 @@ jobs:
       - run: yarn build:evaluators
       - run: yarn format:ci
       - run: yarn eslint
+      - run: yarn knip
       - run: yarn test-coverage
         env:
           CI: true
