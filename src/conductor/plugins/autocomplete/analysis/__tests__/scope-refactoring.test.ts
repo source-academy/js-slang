@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
 import { getAllOccurrencesInScope, looseParse } from '..';
 import {
@@ -508,4 +508,42 @@ test('getScopeHelperNested', () => {
     end: { line: 4, column: 16 },
   };
   expect(getScopeHelper(definitionLocation, looseParse(program) as any, 'x').length).toBe(1);
+});
+
+describe('Renaming an imported name', () => {
+  const aliased = 'import { unit_circle as u, draw_connected as d } from "curve";\nd(1000)(u);';
+  const plain = 'import { unit_circle } from "curve";\nunit_circle;';
+  const columns = (code: string, line: number, column: number) =>
+    getAllOccurrencesInScope(code, { line, column }).map(loc => [loc.start.line, loc.start.column]);
+
+  test('from a use of the alias', () => {
+    expect(columns(aliased, 2, 8)).toEqual([
+      [1, 24],
+      [2, 8],
+    ]);
+  });
+
+  test('from the alias in the import directive', () => {
+    expect(columns(aliased, 1, 24)).toEqual([
+      [1, 24],
+      [2, 8],
+    ]);
+    expect(columns(aliased, 1, 45)).toEqual([
+      [1, 45],
+      [2, 0],
+    ]);
+  });
+
+  test('not from the name that the module exports', () => {
+    expect(columns(aliased, 1, 9)).toEqual([]);
+  });
+
+  test('of an import without an alias, from either end', () => {
+    const both = [
+      [1, 9],
+      [2, 0],
+    ];
+    expect(columns(plain, 1, 9)).toEqual(both);
+    expect(columns(plain, 2, 0)).toEqual(both);
+  });
 });

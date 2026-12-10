@@ -23,20 +23,6 @@ The <a href="javascript_styleguide.pdf">JavaScript Style Guide</a> gives general
 recommendations on how to write your programs so that they are readable by
 the members of our learning community.
 
-### Language variants
-
-#### <a href="javascript_1_wasm/">JavaScript §1 WebAssembly</a>
-
-#### <a href="javascript_1_typed/">JavaScript §1 Typed</a>
-  
-#### <a href="javascript_2_typed/">JavaScript §2 Typed</a>
-
-#### <a href="javascript_3_typed/">JavaScript §3 Typed</a>
-
-#### <a href="javascript_4_typed/">JavaScript §4 Typed</a>
-
-#### <a href="javascript_4_explicit-control/">JavaScript §4 Explicit-Control</a>
-
 ### Specifications
 
 The following technical documents specify the languages and components of
@@ -50,20 +36,5 @@ the Source Academy.
   
 #### <a href="javascript_4.pdf">Specification of JavaScript §4</a>
   
-#### <a href="javascript_1_wasm.pdf">Specification of JavaScript §1 WebAssembly</a>
-
-#### <a href="javascript_1_typed.pdf">Specification of JavaScript §1 Typed</a>
-  
-#### <a href="javascript_2_typed.pdf">Specification of JavaScript §2 Typed</a>
-
-#### <a href="javascript_3_typed.pdf">Specification of JavaScript §3 Typed</a>
-
-#### <a href="javascript_4_typed.pdf">Specification of JavaScript §4 Typed</a>
-
-#### <a href="javascript_4_explicitcontrol.pdf">Specification of JavaScript §4 Explicit-Control</a>
-
-#### <a href="javascript_1_infinite_loop_detection.pdf">Specification of JavaScript §1 Infinite Loop Detection</a>
-
 #### <a href="javascript_2_stepper.pdf">Specification of JavaScript §2 Stepper</a>
 
-#### <a href="javascript_3_type_inference.pdf">Specification of JavaScript §3 Type Inference</a>

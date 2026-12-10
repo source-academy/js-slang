@@ -3,15 +3,14 @@ import type es from 'estree';
 import createContext, { EnvTree } from '../../createContext';
 import Closure from '../../cse-machine/closure';
 import { createBlockEnvironment } from '../../cse-machine/utils';
-import { Chapter, type LanguageOptions, Variant } from '../../langs';
+import { Chapter, type LanguageOptions } from '../../langs';
 import type { Context, Environment } from '../../types';
 
 export function mockContext(
   chapter: Chapter = Chapter.SOURCE_1,
-  variant: Variant = Variant.DEFAULT,
   languageOptions: LanguageOptions = {},
 ): Context {
-  return createContext(chapter, variant, languageOptions);
+  return createContext(chapter, languageOptions);
 }
 
 export function mockImportDeclaration(): es.ImportDeclaration {

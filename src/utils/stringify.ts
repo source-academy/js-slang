@@ -1,7 +1,7 @@
 import { MAX_LIST_DISPLAY_LENGTH } from '../constants';
 import Closure from '../cse-machine/closure';
 import { InternalRuntimeError } from '../errors/base';
-import type { Type, Value } from '../types';
+import type { Value } from '../types';
 import { callWithoutMetadata } from './operators';
 
 export interface ArrayLike {
@@ -33,51 +33,6 @@ export function stringify(
   return lineTreeToString(
     stringDagToLineTree(valueToStringDag(value), indentN, splitlineThreshold),
   );
-}
-
-export function typeToString(type: Type): string {
-  return niceTypeToString(type);
-}
-
-function niceTypeToString(type: Type, nameMap = { _next: 0 }): string {
-  function curriedTypeToString(t: Type) {
-    return niceTypeToString(t, nameMap);
-  }
-
-  switch (type.kind) {
-    case 'primitive':
-      return type.name;
-    case 'variable':
-      if (type.constraint && type.constraint !== 'none') {
-        return type.constraint;
-      }
-      if (!(type.name in nameMap)) {
-        // type name is not in map, so add it
-        (nameMap as any)[type.name] = 'T' + nameMap._next++;
-      }
-      return (nameMap as any)[type.name];
-    case 'list':
-      return `List<${curriedTypeToString(type.elementType)}>`;
-    case 'array':
-      return `Array<${curriedTypeToString(type.elementType)}>`;
-    case 'pair':
-      const headType = curriedTypeToString(type.headType);
-      // convert [T1 , List<T1>] back to List<T1>
-      if (
-        type.tailType.kind === 'list' &&
-        headType === curriedTypeToString(type.tailType.elementType)
-      )
-        return `List<${headType}>`;
-      return `[${curriedTypeToString(type.headType)}, ${curriedTypeToString(type.tailType)}]`;
-    case 'function':
-      let parametersString = type.parameterTypes.map(curriedTypeToString).join(', ');
-      if (type.parameterTypes.length !== 1 || type.parameterTypes[0].kind === 'function') {
-        parametersString = `(${parametersString})`;
-      }
-      return `${parametersString} -> ${curriedTypeToString(type.returnType)}`;
-    default:
-      return 'Unable to infer type';
-  }
 }
 
 /**

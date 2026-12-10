@@ -4,7 +4,7 @@ import { BasicEvaluator, type IRunnerPlugin } from '@sourceacademy/conductor/run
 
 import createContext from '../createContext';
 import type { SourceError } from '../errors/base';
-import { Chapter, Variant } from '../langs';
+import { Chapter } from '../langs';
 import { parse } from '../parser/parser';
 import type { Context, Value } from '../types';
 import { EvaluatorSyntaxError } from '@sourceacademy/conductor/common';
@@ -63,7 +63,7 @@ abstract class SourceStepperEvaluatorBase extends BasicEvaluator {
       this.conductor.sendOutput((str === undefined ? '' : str + ' ') + String(value));
       return value;
     };
-    return createContext(this.chapter, Variant.DEFAULT, {}, [], undefined, {
+    return createContext(this.chapter, {}, [], undefined, {
       rawDisplay,
       alert: rawDisplay,
       prompt: () => this.conductor.tryRequestInput() ?? null,

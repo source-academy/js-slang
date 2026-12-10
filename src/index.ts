@@ -2,7 +2,7 @@ import { SourceMapConsumer } from 'source-map';
 
 import createContext from './createContext';
 import { InterruptedError } from './errors/errors';
-import { Chapter, type Variant } from './langs';
+import { Chapter } from './langs';
 import { setBreakpointAtLine } from './stdlib/inspector';
 import type { Context, ExecutionMethod, Finished, Result, Error as ResultError } from './types';
 import type { RecursivePartial } from './utils/typeUtils';
@@ -18,7 +18,6 @@ export interface IOptions {
   steps: number;
   stepLimit: number;
   executionMethod: ExecutionMethod;
-  variant: Variant;
   useSubst: boolean;
   isPrelude: boolean;
   envSteps: number;

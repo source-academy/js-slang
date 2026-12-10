@@ -1,5 +1,5 @@
 import { test } from 'vitest';
-import { Chapter, Variant } from '../../langs';
+import { Chapter } from '../../langs';
 import type { Value } from '../../types';
 import { stripIndent } from '../../utils/formatters';
 import { expectFinishedResult, snapshotFailure } from '../../utils/testing';
@@ -435,10 +435,10 @@ test.each([
     if (passing) {
       await expectFinishedResult(stripIndent(snippet), {
         chapter,
-        variant: Variant.EXPLICIT_CONTROL,
+        executionMethod: 'cse-machine',
       }).toEqual(returnValue);
     } else {
-      await snapshotFailure(stripIndent(snippet), { chapter, variant: Variant.EXPLICIT_CONTROL });
+      await snapshotFailure(stripIndent(snippet), { chapter, executionMethod: 'cse-machine' });
     }
   },
 );

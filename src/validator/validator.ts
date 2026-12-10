@@ -3,7 +3,7 @@ import type es from 'estree';
 import { ConstAssignmentError, UndefinedVariableError } from '../errors/errors';
 import { NoAssignmentToForVariableError } from '../errors/validityErrors';
 import { parse } from '../parser/parser';
-import type { Context, Node, NodeWithInferredType } from '../types';
+import type { Context, Node } from '../types';
 import { extractIdsFromPattern, getSourceVariableDeclaration } from '../utils/ast/helpers';
 import { ancestor, base, type FullWalkerCallback } from '../utils/ast/walkers';
 import {
@@ -20,12 +20,8 @@ class Declaration {
   constructor(public isConstant: boolean) {}
 }
 
-export function validateAndAnnotate(
-  program: es.Program,
-  context: Context,
-): NodeWithInferredType<es.Program> {
+export function validateProgram(program: es.Program, context: Context): es.Program {
   const accessedBeforeDeclarationMap = new Map<Node, Map<string, Declaration>>();
-  const scopeHasCallExpressionMap = new Map<Node, boolean>();
   function processBlock(node: es.Program | es.BlockStatement) {
     const initialisedIdentifiers = new Map<string, Declaration>();
     for (const statement of node.body) {
@@ -42,7 +38,6 @@ export function validateAndAnnotate(
         initialisedIdentifiers.set(statement.id.name, new Declaration(true));
       }
     }
-    scopeHasCallExpressionMap.set(node, false);
     accessedBeforeDeclarationMap.set(node, initialisedIdentifiers);
   }
   function processFunction(node: es.FunctionDeclaration | es.ArrowFunctionExpression) {
@@ -50,7 +45,6 @@ export function validateAndAnnotate(
       node,
       new Map((node.params as es.Identifier[]).map(id => [id.name, new Declaration(false)])),
     );
-    scopeHasCallExpressionMap.set(node, false);
   }
 
   // initialise scope of variables
@@ -68,7 +62,6 @@ export function validateAndAnnotate(
             [getSourceVariableDeclaration(init).id.name, new Declaration(init.kind === 'const')],
           ]),
         );
-        scopeHasCallExpressionMap.set(forStatement, false);
       }
     },
   });
@@ -105,20 +98,7 @@ export function validateAndAnnotate(
   ancestor(
     program,
     {
-      VariableDeclaration(node: NodeWithInferredType<es.VariableDeclaration>, ancestors: Node[]) {
-        const lastAncestor = ancestors[ancestors.length - 2];
-        const { name } = getSourceVariableDeclaration(node).id;
-        const accessedBeforeDeclaration = accessedBeforeDeclarationMap
-          .get(lastAncestor)!
-          .get(name)!.accessedBeforeDeclaration;
-        node.typability = accessedBeforeDeclaration ? 'Untypable' : 'NotYetTyped';
-      },
       Identifier: validateIdentifier,
-      FunctionDeclaration(node: NodeWithInferredType<es.FunctionDeclaration>, ancestors: Node[]) {
-        // a function declaration can be typed if there are no function calls in the same scope before it
-        const lastAncestor = ancestors[ancestors.length - 2];
-        node.typability = scopeHasCallExpressionMap.get(lastAncestor) ? 'Untypable' : 'NotYetTyped';
-      },
       Pattern(node: es.Pattern, ancestors: Node[]) {
         if (node.type === 'Identifier') {
           validateIdentifier(node, ancestors);
@@ -128,30 +108,10 @@ export function validateAndAnnotate(
           }
         }
       },
-      CallExpression(call: es.CallExpression, ancestors: Node[]) {
-        for (let i = ancestors.length - 1; i >= 0; i--) {
-          const a = ancestors[i];
-          if (scopeHasCallExpressionMap.has(a)) {
-            scopeHasCallExpressionMap.set(a, true);
-            break;
-          }
-        }
-      },
     },
     customWalker,
   );
 
-  /*
-  simple(program, {
-    VariableDeclaration(node: TypeAnnotatedNode<es.VariableDeclaration>) {
-      console.log(getVariableDecarationName(node) + " " + node.typability);
-    },
-    FunctionDeclaration(node: TypeAnnotatedNode<es.FunctionDeclaration>) {
-      console.log(node.id!.name + " " + node.typability);
-    }
-  })
-
-   */
   return program;
 }
 

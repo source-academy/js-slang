@@ -6,7 +6,7 @@
 import { describe, expect, test } from 'vitest';
 
 import createContext from '../../../createContext';
-import { Chapter, Variant } from '../../../langs';
+import { Chapter } from '../../../langs';
 import { parse } from '../../../parser/parser';
 import { getSteps } from '../../../stepper/steppers';
 import type { Context } from '../../../types';
@@ -22,7 +22,7 @@ const PROGRAMS: [string, string, Chapter][] = [
 ];
 
 function run(code: string, chapter: Chapter, stepLimit = 200) {
-  const context: Context = createContext(chapter, Variant.DEFAULT);
+  const context: Context = createContext(chapter);
   const program = parse(code, context)!;
   expect(program).not.toBeNull();
   const raw = getSteps(program, context, { stepLimit });

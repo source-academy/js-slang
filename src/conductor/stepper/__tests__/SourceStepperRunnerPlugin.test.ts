@@ -2,7 +2,7 @@ import type { SerializedStepperStep, StepperMessage } from '@sourceacademy/commo
 import { describe, expect, test } from 'vitest';
 
 import createContext from '../../../createContext';
-import { Chapter, Variant } from '../../../langs';
+import { Chapter } from '../../../langs';
 import { parse } from '../../../parser/parser';
 import { generateSteps, getSteps } from '../../../stepper/steppers';
 import { SourceStepperRunnerPlugin, STEPS_PER_BATCH } from '../SourceStepperRunnerPlugin';
@@ -26,7 +26,7 @@ class FakeChannel {
 }
 
 function setUp(code: string, stepLimit: number, chapter = Chapter.SOURCE_2) {
-  const context = createContext(chapter, Variant.DEFAULT);
+  const context = createContext(chapter);
   const program = parse(code, context)!;
   expect(program).not.toBeNull();
   const channel = new FakeChannel();

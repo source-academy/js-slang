@@ -1,7 +1,7 @@
 import type { Program } from 'estree';
 import * as _ from 'lodash';
 import type { Context, IOptions, Result } from '..';
-import { Chapter, Variant } from '../langs';
+import { Chapter } from '../langs';
 import type { FileGetter } from '../modules/moduleTypes';
 import preprocessFileImports from '../modules/preprocessor';
 import { defaultAnalysisOptions } from '../modules/preprocessor/analyzer';
@@ -9,7 +9,7 @@ import { defaultLinkerOptions } from '../modules/preprocessor/linker';
 import { parse } from '../parser/parser';
 import { hasImports } from '../transpiler/transpiler';
 import assert from '../utils/assert';
-import { validateAndAnnotate } from '../validator/validator';
+import { validateProgram } from '../validator/validator';
 import {
   defaultDocsImporter,
   defaultSourceBundleImporter,
@@ -17,13 +17,12 @@ import {
 } from '../modules/loader/importers';
 import type { RecursivePartial } from '../utils/typeUtils';
 import runners from './sourceRunner';
-import { determineExecutionMethod, determineVariant } from './utils';
+import { determineExecutionMethod } from './utils';
 
 export const DEFAULT_SOURCE_OPTIONS: Readonly<IOptions> = {
   steps: 1000,
   stepLimit: -1,
   executionMethod: 'auto',
-  variant: Variant.DEFAULT,
   useSubst: false,
   isPrelude: false,
   envSteps: -1,
@@ -48,13 +47,11 @@ async function sourceRunner(
   // It is necessary to make a copy of the DEFAULT_SOURCE_OPTIONS object because merge()
   // will modify it rather than create a new object
   const theOptions = _.merge({ ...DEFAULT_SOURCE_OPTIONS }, options);
-  context.variant = determineVariant(context, options);
-
   if (context.chapter === Chapter.FULL_JS) {
     return runners.fulljs(program, context, theOptions);
   }
 
-  validateAndAnnotate(program, context);
+  validateProgram(program, context);
   if (context.errors.length > 0) {
     return {
       status: 'error',
@@ -68,15 +65,8 @@ async function sourceRunner(
 
   determineExecutionMethod(theOptions, context, program, isVerboseErrorsEnabled);
 
-  // native, don't evaluate prelude
-  if (context.executionMethod === 'native' && context.variant === Variant.NATIVE) {
-    return runners.fulljs(program, context, theOptions);
-  }
-
   // All runners after this point evaluate the prelude.
   if (context.prelude !== null && !options.isPrelude) {
-    context.unTypecheckedCode.push(context.prelude);
-
     const prelude = parse(context.prelude, context);
     if (prelude === null) return { status: 'error', context };
 
@@ -95,7 +85,7 @@ async function sourceRunner(
     });
   }
 
-  if (context.variant === Variant.EXPLICIT_CONTROL || context.executionMethod === 'cse-machine') {
+  if (context.executionMethod === 'cse-machine') {
     if (options.isPrelude) {
       const preludeContext = { ...context, runtime: { ...context.runtime, debuggerOn: false } };
       const result = await runners['cse-machine'](program, preludeContext, theOptions);
@@ -140,15 +130,7 @@ export async function sourceFilesRunner(
     };
   }
 
-  const { files, verboseErrors, program: preprocessedProgram } = preprocessResult;
-
-  context.variant = determineVariant(context, options);
-  // FIXME(#2134): The type checker does not support the typing of multiple files, so
-  //        we only push the code in the entrypoint file. Ideally, all files
-  //        involved in the program evaluation should be type-checked. Either way,
-  //        the type checker is currently not used at all so this is not very
-  //        urgent.
-  context.unTypecheckedCode.push(files[entrypointFilePath]);
+  const { verboseErrors, program: preprocessedProgram } = preprocessResult;
 
   context.previousPrograms.unshift(preprocessedProgram);
 
