@@ -16,10 +16,6 @@ export interface RunConfig {
   breakpointLines?: number[];
 }
 
-/** js-slang's own default step budget, matching the frontend's step-limit control. Used when the
- * host serves no config at all. */
-export const DEFAULT_STEP_LIMIT = 1000;
-
 /**
  * The most steps that the Stepper records in a run, as a safety net and not a setting: the trace
  * is held in memory by the worker and then by the host, and its size grows faster than the number

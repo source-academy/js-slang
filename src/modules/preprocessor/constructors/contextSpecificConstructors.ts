@@ -2,7 +2,6 @@ import type es from 'estree';
 
 import { accessExportFunctionName } from '../../../stdlib/localImport.prelude';
 import * as create from '../../../utils/ast/astCreator';
-import { getSpecifierName } from '../../../utils/ast/helpers';
 
 /**
  * Constructs a call to the `pair` function.
@@ -60,36 +59,4 @@ export const createInvokedFunctionResultVariableDeclaration = (
 ): es.VariableDeclaration => {
   const callExpression = create.callExpression(create.identifier(functionName), functionArgs);
   return create.constantDeclaration(variableName, callExpression);
-};
-
-/**
- * Clones the import specifier, but only the properties
- * that are part of its ESTree AST type. This is useful for
- * stripping out extraneous information on the import
- * specifier AST nodes (such as the location information
- * that the Acorn parser adds).
- *
- * @param importSpecifier The import specifier to be cloned.
- */
-export const cloneAndStripImportSpecifier = (
-  importSpecifier: es.ImportSpecifier | es.ImportDefaultSpecifier | es.ImportNamespaceSpecifier,
-): es.ImportSpecifier | es.ImportDefaultSpecifier | es.ImportNamespaceSpecifier => {
-  switch (importSpecifier.type) {
-    case 'ImportSpecifier':
-      return {
-        type: 'ImportSpecifier',
-        local: create.identifier(importSpecifier.local.name),
-        imported: create.identifier(getSpecifierName(importSpecifier.imported)),
-      };
-    case 'ImportDefaultSpecifier':
-      return {
-        type: 'ImportDefaultSpecifier',
-        local: create.identifier(importSpecifier.local.name),
-      };
-    case 'ImportNamespaceSpecifier':
-      return {
-        type: 'ImportNamespaceSpecifier',
-        local: create.identifier(importSpecifier.local.name),
-      };
-  }
 };

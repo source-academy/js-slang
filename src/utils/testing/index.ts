@@ -153,21 +153,6 @@ export const expectParsedError = (
 };
 
 /**
- * Run the given code, expect it to finish without errors and also match a snapshot
- */
-export const snapshotSuccess = vi.defineHelper(
-  async (code: string, options: TestOptions = {}, name?: string) => {
-    const results = await testSuccess(code, options);
-    if (name === undefined) {
-      expect(results).toMatchSnapshot();
-    } else {
-      expect(results).toMatchSnapshot(name);
-    }
-    return results;
-  },
-);
-
-/**
  * Run the given code, expect it to finish with errors and that those errors match a snapshot
  */
 export const snapshotFailure = vi.defineHelper(
