@@ -2,12 +2,12 @@
 
 \begin{document}
 	%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-	\docheader{2025}{Source}{\S 3 CSE Machine}{Martin Henz}
+	\docheader{2025}{JavaScript}{\S 3 CSE Machine}{Martin Henz}
 	%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \section{Purpose of CSE machine}
 
-The CSE machine can run programs of the language Source \S 3.
+The CSE machine can run programs of the language JavaScript \S 3.
 The terms \emph{statement}, \emph{expression},
 \emph{name}, etc refer to the 
 \href{https://docs.sourceacademy.org/javascript/javascript_3.pdf}{\color{blue}Specification of JavaScript \S 3}.
@@ -31,7 +31,7 @@ Environments are stacks (lists) of frames, and frames specify the bindings of so
 If a frame has a binding for a name, the name is either \emph{unassigned} or
 bound to a value.
 The \emph{global environment} has a single frame, the \emph{global frame}, which has
-bindings for all predeclared names of Source \S 3.
+bindings for all predeclared names of JavaScript \S 3.
 Non-primitive predeclared functions are bound to closures whose environment is the global environment,
 and whose parameters and bodies are given in the
 \href{https://docs.sourceacademy.org/javascript/javascript_3.pdf}{\color{blue}Specification of JavaScript \S 3}.
@@ -39,7 +39,7 @@ Primitive functions are explained below.
 
 \section{Value producing statements}
 
-In Source \S 3, constant, variable, and function declarations, \lstinline{break}
+In JavaScript \S 3, constant, variable, and function declarations, \lstinline{break}
 and \lstinline{continue} are non-value-producing.
 Expression statements, conditional statements, \lstinline{return} statements,
 and loops are value-producing.
