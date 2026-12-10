@@ -49,9 +49,8 @@ export interface IOptions {
 
 // needed to work on browsers
 if (typeof window !== 'undefined') {
-  // @ts-expect-error Initialize doesn't exist on SourceMapConsumer
   SourceMapConsumer.initialize({
-    'lib/mappings.wasm': 'https://unpkg.com/source-map@0.7.3/lib/mappings.wasm',
+    'lib/mappings.wasm': 'https://unpkg.com/source-map@0.8.0/lib/mappings.wasm',
   });
 }
 
