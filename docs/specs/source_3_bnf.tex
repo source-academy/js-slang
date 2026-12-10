@@ -1,6 +1,6 @@
 \addtolength{\jot}{-0.5mm}
 \begin{alignat*}{9}
-&& \textit{program}    &&\quad ::= &\quad && \textit{import-directive} ... \ \textit{statement} ...
+&& \textit{program}    &&\quad ::= &\quad && \textit{import-directive} ... \ \textit{top-level-statement} ...
                                                            && \textrm{\href{https://sourceacademy.org/sicpjs/3.1.1\#p6}{program}} \\[1mm]
 && \textit{import-directive}    &&\quad ::= &\quad && \textbf{\texttt{import}}\ \textbf{\texttt{\{}}\ \textit{import-names} \ \textbf{\texttt{\}}}\ \textbf{\texttt{from}}\  \textit{string} \ \textbf{\texttt{;}}
                                                            && \textrm{import directive} \\[1mm]
@@ -9,6 +9,23 @@
                                                             && \textrm{import name list}   \\[1mm]
 && \textit{import-name}   && ::= &\quad &&  \textit{name}\ | \  \textit{name} \ \textbf{\texttt{as}}\ \textit{name} 
                                                             && \textrm{import name}   \\[1mm]
+&& \textit{top-level-statement}    &&\quad ::= &\quad && \textit{statement}
+                                                           && \textrm{statement} \\
+&&                       && |   &\quad && \textbf{\texttt{export}}\ \textbf{\texttt{const}}\  \textit{name} \ 
+                                           \textbf{\texttt{=}}\  \textit{expression} \ \textbf{\texttt{;}}
+                                                           && \textrm{exported constant declaration} \\
+&&                       && |   &\quad && \textbf{\texttt{export}}\ \textit{let} \ \textbf{\texttt{;}}
+                                                           && \textrm{exported variable declaration} \\
+&&                       && |   &\quad && \textbf{\texttt{export}}\ \textbf{\texttt{function}}\  \textit{name} \ 
+                                   \textbf{\texttt{(}}\  \textit{rest-names} \ \textbf{\texttt{)}}\ \textit{block}
+                                                           && \textrm{exported function declaration}\\
+&&                       && |   &\quad && \textbf{\texttt{export}}\ \textbf{\texttt{\{}}\ \textit{export-names} \ \textbf{\texttt{\}}}\ \textbf{\texttt{;}}
+                                                           && \textrm{export directive} \\[1mm]
+&& \textit{export-names}   && ::= &\quad &&  \epsilon\ | \  \textit{export-name} \ 
+                                                   (\ \textbf{\texttt{,}} \ \textit{export-name}\ ) ...
+                                                            && \textrm{export name list}   \\[1mm]
+&& \textit{export-name}   && ::= &\quad &&  \textit{name}\ | \  \textit{name} \ \textbf{\texttt{as}}\ \textit{name} 
+                                                            && \textrm{export name}   \\[1mm]
 && \textit{statement}    &&\quad ::= &\quad && \textbf{\texttt{const}}\  \textit{name} \ 
                                            \textbf{\texttt{=}}\  \textit{expression} \ \textbf{\texttt{;}}
                                                            && \textrm{\href{https://sourceacademy.org/sicpjs/1.1.2\#p2}{constant declaration}} \\
