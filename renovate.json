@@ -1,12 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", ":dependencyDashboard", ":label(dependencies)"],
+  "extends": ["github>source-academy/.github"],
   "packageRules": [
-    {
-      "rangeStrategy": "update-lockfile",
-      "matchPackageNames": ["*"],
-      "minimumReleaseAge": "5 days"
-    },
     {
       "description": "Node is one version for every repository, decided on the documentation site (Node.js version); the types follow it.",
       "matchPackageNames": ["@types/node"],
