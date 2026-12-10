@@ -14,7 +14,7 @@ export class StepperProgram extends StepperBaseNode<Program> implements Program 
   public readonly sourceType: 'script' | 'module';
 
   constructor(
-    public readonly body: StepperStatement[], // TODO: Add support for variable declaration
+    public readonly body: StepperStatement[], // TODO(#2132): Add support for variable declaration
     public readonly comments?: Comment[] | undefined,
     leadingComments?: Comment[] | undefined,
     trailingComments?: Comment[] | undefined,
