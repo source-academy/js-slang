@@ -6,6 +6,7 @@ Use the scripts in `package.json`, not the tools directly. The repository uses Y
 
 * Format: `yarn format` (Prettier; `yarn format:ci` lists unformatted files).
 * Lint: `yarn eslint`
+* Unused files and dependencies: `yarn knip` (CI runs it; configuration in `knip.jsonc`). A dependency or file that is used only through a path or a string needs an entry there, with the reason.
 * Test: `yarn test` (Vitest; it watches in a terminal, so run `yarn vitest run src/stepper` to run one folder once). CI runs `yarn test-coverage`.
 * Build: `yarn build` (tsc, the published library) and `yarn build:evaluators` (bundles the Conductor evaluators). Neither covers the other, and CI runs both.
 * After changing `docs/lib/*.js`, run `yarn autocomplete` and commit the regenerated `src/conductor/plugins/autocomplete/builtins/*.json`; CI fails when they are out of date.
