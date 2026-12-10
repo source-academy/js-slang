@@ -196,9 +196,3 @@ export function collectSnapshots(
 
   return { snapshots, breakpointSteps, cutOff };
 }
-
-/** Exported for the conformance tests: the final value left on the stash, if any. */
-export function finalStashValue(stash: Stash): unknown {
-  const items = stash.getStack();
-  return items[items.length - 1];
-}
