@@ -167,4 +167,3 @@ export function runCodeInSource(
   );
 }
 
-export { htmlRunner } from './htmlRunner';
