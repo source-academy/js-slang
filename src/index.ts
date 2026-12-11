@@ -2,7 +2,6 @@ import { SourceMapConsumer } from 'source-map';
 
 import createContext from './createContext';
 import { InterruptedError } from './errors/errors';
-import { Chapter } from './langs';
 import { setBreakpointAtLine } from './stdlib/inspector';
 import type { Context, ExecutionMethod, Finished, Result, Error as ResultError } from './types';
 import type { RecursivePartial } from './utils/typeUtils';
@@ -10,9 +9,8 @@ import type { ModuleContext, ImportOptions } from './modules/moduleTypes';
 
 import { CSEResultPromise, resumeEvaluate } from './cse-machine/interpreter';
 import type { SourceError } from './errors/base';
-import { ModuleNotFoundError } from './modules/errors';
 import { validateFilePath } from './modules/preprocessor/filePaths';
-import { htmlRunner, sourceFilesRunner } from './runner';
+import { sourceFilesRunner } from './runner';
 
 export interface IOptions {
   steps: number;
@@ -111,28 +109,19 @@ export async function runFilesInContext(
     }
   }
 
+  // FIXME(#2131): Clean up state management so that the `parseError` function is pure.
+  //        This is not a huge priority, but it would be good not to make use of
+  //        global state.
   let result: Result;
-  if (context.chapter === Chapter.HTML) {
-    const code = files[entrypointFilePath];
-    if (code === undefined) {
-      context.errors.push(new ModuleNotFoundError(entrypointFilePath));
-      return { status: 'error', context };
-    }
-    result = await htmlRunner(code, context, options);
-  } else {
-    // FIXME(#2131): Clean up state management so that the `parseError` function is pure.
-    //        This is not a huge priority, but it would be good not to make use of
-    //        global state.
-    ({ result, verboseErrors } = await sourceFilesRunner(
-      p => Promise.resolve(files[p]),
-      entrypointFilePath,
-      context,
-      {
-        ...options,
-        shouldAddFileName: options.shouldAddFileName ?? Object.keys(files).length > 1,
-      },
-    ));
-  }
+  ({ result, verboseErrors } = await sourceFilesRunner(
+    p => Promise.resolve(files[p]),
+    entrypointFilePath,
+    context,
+    {
+      ...options,
+      shouldAddFileName: options.shouldAddFileName ?? Object.keys(files).length > 1,
+    },
+  ));
 
   return result;
 }

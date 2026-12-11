@@ -8,7 +8,6 @@ import { locationDummyNode } from '../../utils/ast/astCreator';
 import { expectFinishedResult, expectParsedError, testSuccess } from '../../utils/testing';
 import { assertFinishedResultValue } from '../../utils/testing/misc';
 import { mockContext } from '../../utils/testing/mocks';
-import { htmlErrorHandlingScript } from '../htmlRunner';
 
 interface CodeSnippetTestCase {
   name: string;
@@ -162,14 +161,5 @@ describe('Error locations are handled well in fullJS', () => {
       const expected = parseError(errors);
       return expectParsedError(snippet, Chapter.FULL_JS).toEqual(expected);
     },
-  );
-});
-
-// HTML Unit Tests
-
-test('Error handling script is injected in HTML code', () => {
-  const htmlDocument = '<p>Hello World!</p>';
-  return expectFinishedResult(htmlDocument, Chapter.HTML).toStrictEqual(
-    htmlErrorHandlingScript + htmlDocument,
   );
 });
