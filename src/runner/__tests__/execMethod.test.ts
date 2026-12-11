@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { runCodeInSource } from '..';
+import { runCode } from '../../utils/testing';
 import { parseError } from '../..';
 import { Chapter } from '../../langs';
 import type { ExecutionMethod } from '../../types';
@@ -146,7 +146,7 @@ async function caseTester({
           executionMethod: optionMethod,
         };
 
-  await runCodeInSource(code, context, options);
+  await runCode(code, context, options);
 
   if (context.errors.length > 0) {
     console.log(parseError(context.errors));

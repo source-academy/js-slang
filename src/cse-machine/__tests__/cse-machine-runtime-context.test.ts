@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import type { IOptions } from '../..';
 import { Chapter } from '../../langs';
 import { parse } from '../../parser/parser';
-import { runCodeInSource } from '../../runner';
+import { runCode } from '../../utils/testing';
 import type { RecursivePartial } from '../../utils/typeUtils';
 import { stripIndent } from '../../utils/formatters';
 import { mockContext } from '../../utils/testing/mocks';
@@ -15,7 +15,7 @@ const getContextFrom = async (code: string, steps?: number) => {
   if (steps !== undefined) {
     options.envSteps = steps;
   }
-  await runCodeInSource(code, context, options);
+  await runCode(code, context, options);
   return context;
 };
 

@@ -4,7 +4,7 @@ import { ModuleLoaderRunnerPlugin } from '@sourceacademy/runner-module-loader';
 
 import createContext from '../createContext';
 import { Chapter } from '../langs';
-import { runFilesInContext } from '../index';
+import { runFiles } from '../runner';
 import { parse } from '../parser/parser';
 import type { SourceError } from '../errors/base';
 import type { Context, Value } from '../types';
@@ -38,7 +38,7 @@ const DEFAULT_ENTRYPOINT = '/program.js';
  *
  * `import` is wired to Conductor module plugins via `createConductorBundleImporter`, plugged into
  * the *existing* legacy preprocessing pipeline (`preprocessFileImports`, reached through
- * `runFilesInContext`) as its `sourceBundleImporter` — see that importer's own doc for why this is
+ * `runFiles`) as its `sourceBundleImporter` — see that importer's own doc for why this is
  * the chosen integration point rather than a parallel one. `dataHandler` (`SourceDataHandler`) is the
  * `IDataHandler` a loaded module's values are read through; it is registered as this evaluator's
  * `IInterfacableEvaluator` half via `asInterfacableEvaluator` so `ModuleLoaderRunnerPlugin` can use
@@ -142,7 +142,7 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
    * actually named rather than a constant invented here. It is the map key and the entrypoint
    * argument below; `validateFilePath` and the module preprocessor's resolution both key off it.
    *
-   * It deliberately does *not* reach reported errors. `runFilesInContext` defaults
+   * It deliberately does *not* reach reported errors. `runFiles` defaults
    * `shouldAddFileName` to `Object.keys(files).length > 1` (`src/index.ts:258`), and this evaluator
    * always passes exactly one file, so the linker parses without `sourceFile` and
    * `error.location.source` stays undefined — meaning `toConductorError` renders `1:3: ...` rather
@@ -174,7 +174,7 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
     try {
       // A throwaway context: this parse exists only to look for `debugger;`, and its errors are
       // not the run's. Parsing into `this.context` appended them to the shared array, and
-      // `runFilesInContext` then parsed the same chunk again and appended the same errors, so an
+      // `runFiles` then parsed the same chunk again and appended the same errors, so an
       // invalid chunk reported every diagnostic to the host twice.
       program = parse(chunk, createContext(this.chapter), {}, false);
     } catch {
@@ -205,7 +205,7 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
       // Run press — without this, rows from an earlier REPL entry keep accumulating into this one's.
       this.dataVisualizerPlugin?.resetRun();
       this.warnIfDebuggerStatement(chunk);
-      const result = await runFilesInContext({ [path]: chunk }, path, this.context, {
+      const result = await runFiles({ [path]: chunk }, path, this.context, {
         // See this class's doc on modules: forced on from the first chunk that ever imports
         // anything, and stays on — a later chunk may reference what that one bound.
         forceAsyncTranspile: this.hasEverLoadedAModule,
@@ -231,7 +231,7 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
       this.reportErrors();
       return result.status === 'finished' ? result.value : undefined;
     } catch (e) {
-      // runFilesInContext is not expected to throw — it reports through context.errors — so
+      // runFiles is not expected to throw — it reports through context.errors — so
       // anything landing here is a bug in js-slang or a host failure. Report whatever we have.
       this.reportErrors();
       this.conductor.sendError(unknownToConductorError(e));

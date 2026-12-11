@@ -1,8 +1,11 @@
 import { type Assertion, expect, vi } from 'vitest';
-import { parseError, runInContext } from '../..';
+import type { IOptions, Result } from '../..';
+import { parseError } from '../..';
+import { runFiles } from '../../runner';
 import createContext, { defineBuiltin } from '../../createContext';
 import { Chapter } from '../../langs';
-import type { CustomBuiltIns } from '../../types';
+import type { Context, CustomBuiltIns } from '../../types';
+import type { RecursivePartial } from '../typeUtils';
 import { processTestOptions } from './misc';
 import type { TestContext, TestOptions, TestResults } from './types';
 
@@ -77,10 +80,20 @@ export function createTestContext(rawOptions: TestOptions = {}): TestContext {
   };
 }
 
+/** Runs the code as the only file of the program. */
+export function runCode(
+  code: string,
+  context: Context,
+  options: RecursivePartial<IOptions> = {},
+): Promise<Result> {
+  const path = '/default.js';
+  return runFiles({ [path]: code }, path, context, options);
+}
+
 export async function testInContext(code: string, rawOptions: TestOptions) {
   const options = processTestOptions(rawOptions);
   const context = createTestContext(options);
-  const result = await runInContext(code, context, {
+  const result = await runCode(code, context, {
     executionMethod: options.executionMethod,
   });
   return {

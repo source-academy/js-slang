@@ -17,7 +17,7 @@
 
 import { describe, expect, test } from 'vitest';
 
-import { runInContext } from '..';
+import { runCode } from '../utils/testing';
 import { Chapter } from '../langs';
 import { typeOf } from '../utils/rttc';
 import { mockContext } from '../utils/testing/mocks';
@@ -39,7 +39,7 @@ async function observe(
   executionMethod: 'transpiler' | 'cse-machine',
 ): Promise<string> {
   const context = mockContext(chapter);
-  const result = await runInContext(code, context, { executionMethod });
+  const result = await runCode(code, context, { executionMethod });
   if (result.status !== 'finished') return 'error';
   const type = typeOf(result.value);
   return type === 'boolean' ? 'bool' : type;

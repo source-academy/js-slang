@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { Chapter } from '../../langs';
-import { runCodeInSource } from '../../runner';
+import { runCode } from '../../utils/testing';
 import { stripIndent } from '../../utils/formatters';
 import { mockClosure, mockContext } from '../../utils/testing/mocks';
 import Heap from '../heap';
@@ -52,7 +52,7 @@ const expectEnvTreeFrom = (code: string, expectFunc: typeof expect, hasPrelude =
   if (!hasPrelude) context.prelude = null;
 
   return expect(
-    runCodeInSource(code, context, {
+    runCode(code, context, {
       executionMethod: 'cse-machine',
     }).then(() => context.runtime.environmentTree),
   ).resolves.toMatchSnapshot();

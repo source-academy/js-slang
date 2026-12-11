@@ -93,7 +93,7 @@ abstract class SourceCseEvaluatorBase extends BasicEvaluator {
    *
    * `map`, `filter`, `accumulate` and the rest of the list library are defined in Source itself
    * (`context.prelude`), not as native builtins, so they only exist after the prelude has been
-   * evaluated into the context. `runFilesInContext` does this for the transpiler evaluator; this
+   * evaluated into the context. `runFiles` does this for the transpiler evaluator; this
    * evaluator drives the machine directly and so has to do it itself. Without it, every prelude
    * name raises `UndefinedVariableError` in the CSE tab.
    *

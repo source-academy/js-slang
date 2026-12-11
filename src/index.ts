@@ -3,13 +3,11 @@ import { SourceMapConsumer } from 'source-map';
 import createContext from './createContext';
 import { InterruptedError } from './errors/errors';
 import type { Context, ExecutionMethod, Finished, Result, Error as ResultError } from './types';
-import type { RecursivePartial } from './utils/typeUtils';
 import type { ModuleContext, ImportOptions } from './modules/moduleTypes';
 
 import { CSEResultPromise, resumeEvaluate } from './cse-machine/interpreter';
 import type { SourceError } from './errors/base';
-import { validateFilePath } from './modules/preprocessor/filePaths';
-import { sourceFilesRunner } from './runner';
+import { getVerboseErrors } from './utils/verboseErrors';
 
 export interface IOptions {
   steps: number;
@@ -50,9 +48,7 @@ if (typeof window !== 'undefined') {
   });
 }
 
-let verboseErrors: boolean = false;
-
-export function parseError(errors: SourceError[], verbose: boolean = verboseErrors): string {
+export function parseError(errors: SourceError[], verbose: boolean = getVerboseErrors()): string {
   const errorMessagesArr = errors.map(error => {
     // FIXME(#2131): Either refactor the parser to output an ESTree-compliant AST, or modify the ESTree types.
     const filePath = error.location?.source ? `[${error.location.source}] ` : '';
@@ -77,51 +73,6 @@ export function parseError(errors: SourceError[], verbose: boolean = verboseErro
     }
   });
   return errorMessagesArr.join('\n');
-}
-
-export async function runInContext(
-  code: string,
-  context: Context,
-  options: RecursivePartial<IOptions> = {},
-): Promise<Result> {
-  const defaultFilePath = '/default.js';
-  const files: Partial<Record<string, string>> = {};
-  files[defaultFilePath] = code;
-  return runFilesInContext(files, defaultFilePath, context, options);
-}
-
-// this is the first entrypoint for all source files.
-// as such, all mapping functions required by alternate languages
-// should be defined here.
-export async function runFilesInContext(
-  files: Partial<Record<string, string>>,
-  entrypointFilePath: string,
-  context: Context,
-  options: RecursivePartial<IOptions> = {},
-): Promise<Result> {
-  for (const filePath in files) {
-    const filePathError = validateFilePath(filePath);
-    if (filePathError !== null) {
-      context.errors.push(filePathError);
-      return { status: 'error', context };
-    }
-  }
-
-  // FIXME(#2131): Clean up state management so that the `parseError` function is pure.
-  //        This is not a huge priority, but it would be good not to make use of
-  //        global state.
-  let result: Result;
-  ({ result, verboseErrors } = await sourceFilesRunner(
-    p => Promise.resolve(files[p]),
-    entrypointFilePath,
-    context,
-    {
-      ...options,
-      shouldAddFileName: options.shouldAddFileName ?? Object.keys(files).length > 1,
-    },
-  ));
-
-  return result;
 }
 
 export function resume(result: Result): Finished | ResultError | Promise<Result> {

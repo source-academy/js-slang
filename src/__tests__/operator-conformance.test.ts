@@ -23,7 +23,7 @@
 
 import { describe, expect, test } from 'vitest';
 
-import { runInContext } from '..';
+import { runCode } from '../utils/testing';
 import { Chapter } from '../langs';
 import { typeOf } from '../utils/rttc';
 import { mockContext } from '../utils/testing/mocks';
@@ -50,7 +50,7 @@ type Observed = ResultType | 'error' | string;
  */
 async function observe(code: string, chapter: Chapter): Promise<Observed> {
   const context = mockContext(chapter);
-  const result = await runInContext(code, context, { executionMethod: 'transpiler' });
+  const result = await runCode(code, context, { executionMethod: 'transpiler' });
   if (result.status !== 'finished') return 'error';
   const type = typeOf(result.value);
   // rttc spells booleans "boolean"; the spec tables spell them "bool".

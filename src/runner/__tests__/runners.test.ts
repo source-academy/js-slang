@@ -1,5 +1,6 @@
 import { describe, expect, it, test } from 'vitest';
-import { parseError, runInContext } from '../..';
+import { parseError } from '../..';
+import { runCode } from '../../utils/testing';
 import type { SourceError } from '../../errors/base';
 import { UndefinedVariableError } from '../../errors/errors';
 import { Chapter } from '../../langs';
@@ -139,7 +140,7 @@ test('Simulate fullJS REPL', async () => {
 
   for (const replStatement of replStatements) {
     const [statement, expectedResult] = replStatement;
-    const result = await runInContext(statement, fullJSContext);
+    const result = await runCode(statement, fullJSContext);
     assertFinishedResultValue(result, expectedResult);
     expect(fullJSContext.errors).toStrictEqual([]);
   }
