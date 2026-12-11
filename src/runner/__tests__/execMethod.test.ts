@@ -48,12 +48,6 @@ interface TestCase {
    */
   optionMethod?: ExecutionMethod;
   /**
-   * Set this to simulate the context having a specific
-   * execution method set
-   */
-  contextMethod?: ExecutionMethod;
-
-  /**
    * Which runner was expected to be called
    */
   expectedRunner: RunnerTypes;
@@ -68,32 +62,31 @@ interface TestCase {
    */
   expectedValidate: boolean;
 
-  verboseErrors?: boolean;
   timeout?: number;
 }
 
 const sourceCases: TestCase[] = [
   {
     chapter: Chapter.SOURCE_1,
-    expectedRunner: 'native',
+    expectedRunner: 'transpiler',
     expectedPrelude: true,
     expectedValidate: true,
   },
   {
     chapter: Chapter.SOURCE_2,
-    expectedRunner: 'native',
+    expectedRunner: 'transpiler',
     expectedPrelude: true,
     expectedValidate: true,
   },
   {
     chapter: Chapter.SOURCE_3,
-    expectedRunner: 'native',
+    expectedRunner: 'transpiler',
     expectedPrelude: true,
     expectedValidate: true,
   },
   {
     chapter: Chapter.SOURCE_4,
-    expectedRunner: 'native',
+    expectedRunner: 'transpiler',
     expectedPrelude: true,
     expectedValidate: true,
   },
@@ -110,7 +103,6 @@ type TestObject = {
   expectedValidate: boolean;
   expectedRunner: RunnerTypes;
   optionMethod?: ExecutionMethod;
-  contextMethod?: ExecutionMethod;
 };
 
 function expectCalls(count: number, expected: RunnerTypes) {
@@ -138,17 +130,12 @@ function expectCalls(count: number, expected: RunnerTypes) {
 async function caseTester({
   code,
   chapter,
-  contextMethod,
   optionMethod,
   expectedPrelude,
   expectedRunner,
   expectedValidate,
 }: TestObject) {
   const context = mockContext(chapter);
-  if (contextMethod !== undefined) {
-    context.executionMethod = contextMethod;
-  }
-
   // Check if the prelude is null before execution
   // because the prelude gets set to null if it wasn't before
   const shouldPrelude = expectedPrelude && context.prelude !== null;
@@ -199,20 +186,11 @@ const testCases = wrapWithSkipAndOnly(
   function (desc: string, cases: TestCase[], timeout?: number) {
     this(desc, () => {
       const testEach = test.each(
-        cases.map(({ code, verboseErrors, contextMethod, chapter, ...tc }, i) => {
+        cases.map(({ code, chapter, ...tc }, i) => {
           chapter = chapter ?? Chapter.SOURCE_1;
-          const context = mockContext(chapter);
-          if (contextMethod !== undefined) {
-            context.executionMethod = contextMethod;
-          }
-
           const chapterName = getChapterName(chapter);
-          let desc = `${i + 1}. Testing ${chapterName}, expected ${tc.expectedRunner} runner`;
+          const desc = `${i + 1}. Testing ${chapterName}, expected ${tc.expectedRunner} runner`;
           code = code ?? '';
-          if (verboseErrors) {
-            code = `"enable verbose";\n${code}`;
-            desc += ' (verbose errors)';
-          }
 
           return [desc, { code, chapter, ...tc }];
         }),
@@ -227,107 +205,31 @@ const testCases = wrapWithSkipAndOnly(
 
 describe('Ensure that the correct runner is used for the given evaluation context and settings', () => {
   testCases('Test regular source cases', sourceCases);
-  testCases(
-    'Test source verbose error cases',
-    sourceCases.map(tc => ({
-      ...tc,
-      verboseErrors: true,
-      expectedRunner: 'cse-machine',
-    })),
-  );
-
-  testCases(
-    'Test source cases with debugger statements',
-    sourceCases.map(tc => ({
-      ...tc,
-      code: 'debugger;\n' + (tc.code ?? ''),
-      expectedRunner: 'cse-machine',
-    })),
-  );
 
   testCases(
     'Test FullJS cases',
-    fullJSCases.flatMap((chapter): TestCase[] => {
-      const fullCase: TestCase = {
-        chapter,
-        verboseErrors: false,
-        expectedPrelude: false,
-        expectedRunner: 'fulljs',
-        expectedValidate: false,
-      };
-
-      const verboseErrorCase: TestCase = {
-        ...fullCase,
-        verboseErrors: true,
-      };
-
-      return [fullCase, verboseErrorCase];
-    }),
+    fullJSCases.map((chapter): TestCase => ({
+      chapter,
+      expectedPrelude: false,
+      expectedRunner: 'fulljs',
+      expectedValidate: false,
+    })),
     10_000,
   );
 
-  test('if optionMethod is specified, verbose errors is ignored', () =>
+  test('verbose errors and debugger statements do not change the runner', () =>
     caseTester({
-      code: '"enable verbose"; 0;',
-      optionMethod: 'native',
+      code: '"enable verbose"; debugger; 0;',
       chapter: Chapter.SOURCE_4,
       expectedPrelude: true,
-      expectedRunner: 'native',
+      expectedRunner: 'transpiler',
       expectedValidate: true,
     }));
 
-  // testCases('runner correctly respects optionMethod', objectKeys(runners).map(runner => ({
-  //   code: '"enable verbose"; 0;',
-  //   optionMethod: runner,
-  //   chapter: Chapter.SOURCE_4,
-  //   expectedPrelude: true,
-  //   expectedRunner: runner
-  // })))
-
-  test('if optionMethod is specified, debubger statements are ignored', () =>
-    caseTester({
-      code: 'debugger; 0;',
-      optionMethod: 'native',
-      chapter: Chapter.SOURCE_4,
-      expectedPrelude: true,
-      expectedRunner: 'native',
-      expectedValidate: true,
-    }));
-
-  test('if contextMethod is specified, verbose errors is ignored', () =>
-    caseTester({
-      code: '"enable verbose"; 0;',
-      contextMethod: 'native',
-      chapter: Chapter.SOURCE_4,
-      expectedPrelude: true,
-      expectedRunner: 'native',
-      expectedValidate: true,
-    }));
-
-  test('if contextMethod is specified, debugger statements are ignored', () =>
-    caseTester({
-      code: 'debugger; 0;',
-      contextMethod: 'native',
-      chapter: Chapter.SOURCE_4,
-      expectedPrelude: true,
-      expectedRunner: 'native',
-      expectedValidate: true,
-    }));
-
-  test('optionMethod takes precedence over contextMethod', () =>
+  test('optionMethod selects the cse-machine runner', () =>
     caseTester({
       code: '0;',
-      contextMethod: 'native',
       optionMethod: 'cse-machine',
-      chapter: Chapter.SOURCE_4,
-      expectedPrelude: true,
-      expectedRunner: 'cse-machine',
-      expectedValidate: true,
-    }));
-
-  test('debugger statements require cse-machine', () =>
-    caseTester({
-      code: 'debugger; 0;',
       chapter: Chapter.SOURCE_4,
       expectedPrelude: true,
       expectedRunner: 'cse-machine',

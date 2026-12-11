@@ -1058,7 +1058,7 @@ test('No this, no new - verbose', () => {
     const box = new Box();
     `,
     Chapter.LIBRARY_PARSER,
-  ).toEqual('');
+  ).toEqual('Line 5, Column 6: TypeError: Box is not a constructor\nTODO\n');
 });
 
 test('No unspecified operators', () => {

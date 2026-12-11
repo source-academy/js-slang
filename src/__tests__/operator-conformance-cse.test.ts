@@ -36,7 +36,7 @@ const CHAPTERS = [Chapter.SOURCE_3, Chapter.SOURCE_4];
 async function observe(
   code: string,
   chapter: Chapter,
-  executionMethod: 'native' | 'cse-machine',
+  executionMethod: 'transpiler' | 'cse-machine',
 ): Promise<string> {
   const context = mockContext(chapter);
   const result = await runInContext(code, context, { executionMethod });
@@ -56,7 +56,7 @@ describe.each(CHAPTERS)('Source chapter %i: CSE machine matches the transpiler',
 
   test.each(binaryCases)('%s applied to %s and %s', async (op, left, right) => {
     const code = `${literalFor(left)} ${op} ${literalFor(right)};`;
-    const expected = await observe(code, chapter, 'native');
+    const expected = await observe(code, chapter, 'transpiler');
     await expect(observe(code, chapter, 'cse-machine')).resolves.toBe(expected);
   });
 
@@ -71,7 +71,7 @@ describe.each(CHAPTERS)('Source chapter %i: CSE machine matches the transpiler',
     const code = onRight
       ? `${op === '&&' ? 'true' : 'false'} ${op} ${literalFor(operand)};`
       : `${literalFor(operand)} ${op} true;`;
-    const expected = await observe(code, chapter, 'native');
+    const expected = await observe(code, chapter, 'transpiler');
     await expect(observe(code, chapter, 'cse-machine')).resolves.toBe(expected);
   });
 
@@ -81,7 +81,7 @@ describe.each(CHAPTERS)('Source chapter %i: CSE machine matches the transpiler',
 
   test.each(unaryCases)('%s applied to %s', async (op, operand) => {
     const code = `${op}${literalFor(operand)};`;
-    const expected = await observe(code, chapter, 'native');
+    const expected = await observe(code, chapter, 'transpiler');
     await expect(observe(code, chapter, 'cse-machine')).resolves.toBe(expected);
   });
 });

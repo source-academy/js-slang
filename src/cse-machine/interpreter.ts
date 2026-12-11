@@ -10,7 +10,6 @@ import { isArray } from 'lodash';
 
 import type { IOptions } from '..';
 import * as errors from '../errors/errors';
-import { checkEditorBreakpoints } from '../stdlib/inspector';
 import type {
   Context,
   ContiguousArrayElements,
@@ -347,7 +346,6 @@ export function* generateCSEMachineStateStream(
     if (isNode(command)) {
       context.runtime.nodes.shift();
       context.runtime.nodes.unshift(command);
-      checkEditorBreakpoints(context, command);
 
       callEvaluator(command, context, control, stash, isPrelude);
       if (context.runtime.break && context.runtime.debuggerOn) {
