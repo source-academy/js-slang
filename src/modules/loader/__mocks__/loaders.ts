@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi, type Mock } from 'vitest';
 import {
   unknownDocs,
   type FunctionDocumentation,
@@ -39,7 +39,7 @@ export const memoizedLoadModuleDocsAsync = vi.fn((module: string) => {
   );
 });
 
-export const memoizedLoadModuleManifestAsync = vi.fn().mockResolvedValue({
+export const memoizedLoadModuleManifestAsync: Mock = vi.fn().mockResolvedValue({
   one_module: { tabs: [] },
   another_module: { tabs: [] },
   other_module: { tabs: [] },
@@ -56,4 +56,4 @@ export const loadModuleBundleAsync = vi.fn((name: string) => {
   );
 });
 
-export const loadModuleTabsAsync = vi.fn().mockResolvedValue([]);
+export const loadModuleTabsAsync: Mock = vi.fn().mockResolvedValue([]);
