@@ -144,7 +144,6 @@ export const createEmptyContext = <T>(
     streamLineage: new Map<string, string[]>(),
     debugger: createEmptyDebugger(),
     nativeStorage: createNativeStorage(),
-    executionMethod: 'auto',
     languageOptions,
     moduleContexts: createEmptyModuleContexts(),
     previousPrograms: [],

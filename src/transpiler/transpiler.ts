@@ -643,7 +643,7 @@ function transpileToSource(
  * a call to this IIFE — so `eval()`/`nativeStorage.evaller`'s completion-value tracking (unmodified,
  * still relied on one level up — see `evallerReplacer`) reports it correctly with no further work:
  * calling an async function always synchronously returns a Promise, and that Promise *is* the
- * completion value the sync machinery reports, for `sourceRunner.ts`'s native runner to await.
+ * completion value the sync machinery reports, for `sourceRunner.ts`'s transpiler runner to await.
  */
 function buildAsyncCompletionValueIIFE(
   statements: es.Statement[],
