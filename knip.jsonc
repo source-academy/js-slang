@@ -1,14 +1,16 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  // The evaluator shims are loaded by path from rollup.config.evaluator.mjs (shim('...')), not by
+  // an import that knip can follow.
   "entry": [
     "src/index.ts",
     "src/conductor/initialise.ts",
     "rollup.config.evaluator.mjs",
     "scripts/*.mjs",
-    "scripts/evaluator-shims/*.mjs",
+    "scripts/evaluator-shims/*.{mjs,cjs}",
     "src/**/*.benchmark.ts"
   ],
-  "project": ["src/**/*.ts", "scripts/**/*.mjs"],
+  "project": ["src/**/*.ts", "scripts/**/*.{mjs,cjs}"],
   "ignoreBinaries": ["make"],
   // Used, but not through an import that knip can follow: the documentation script forks
   // node_modules/jsdoc/jsdoc.js by path.
