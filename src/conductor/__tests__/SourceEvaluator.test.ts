@@ -85,7 +85,7 @@ describe('SourceEvaluator', () => {
 
   test('a syntax error is reported exactly once', async () => {
     // The debugger-statement check parses the chunk before the run does. Parsing into the shared
-    // context appended its diagnostics there, runFilesInContext then parsed again and appended
+    // context appended its diagnostics there, runFiles then parsed again and appended
     // the same ones, and the host received every error twice.
     const { plugin, errors } = fakeConductor();
     await new SourceEvaluator1(plugin).evaluateChunk('1 +;');
