@@ -2,7 +2,6 @@ import type { RawSourceMap } from 'source-map';
 
 import { CSEResultPromise, evaluate as CSEvaluate } from '../cse-machine/interpreter';
 import { ExceptionError } from '../errors/errors';
-import { getSteps } from '../stepper/steppers';
 import { sandboxedEval } from '../transpiler/evalContainer';
 import { hasImports, transpile } from '../transpiler/transpiler';
 import { SourceErrorWithNode } from '../errors/base';
@@ -16,18 +15,7 @@ const runners = {
     const value = CSEvaluate(program, context, options);
     return CSEResultPromise(context, value);
   },
-  substitution: (program, context, options) => {
-    const steps = getSteps(program, context, options);
-    if (context.errors.length > 0) {
-      return Promise.resolve({ status: 'error', context });
-    }
-    return Promise.resolve({
-      status: 'finished',
-      context,
-      value: steps,
-    });
-  },
-  native: async (program, context, options) => {
+  transpiler: async (program, context, options) => {
     let sourceMapJson: RawSourceMap | undefined;
     try {
       let transpiled: string;

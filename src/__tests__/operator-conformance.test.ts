@@ -14,7 +14,7 @@
  * `transformUnaryAndBinaryOperationsToFunctionCalls` altogether, so an engine can pass every rttc
  * unit test while enforcing none of this table.
  *
- * Runs against the transpiler (`executionMethod: 'native'`), the engine the Conductor evaluators
+ * Runs against the transpiler (`executionMethod: 'transpiler'`), the engine the Conductor evaluators
  * use. As further engines arrive under Conductor (the CSE machine first), each should get its own
  * sweep that takes its expected value by running this engine fresh, rather than reading the table
  * a second time — pinning it to the reference implementation instead of to a second transcription
@@ -50,7 +50,7 @@ type Observed = ResultType | 'error' | string;
  */
 async function observe(code: string, chapter: Chapter): Promise<Observed> {
   const context = mockContext(chapter);
-  const result = await runInContext(code, context, { executionMethod: 'native' });
+  const result = await runInContext(code, context, { executionMethod: 'transpiler' });
   if (result.status !== 'finished') return 'error';
   const type = typeOf(result.value);
   // rttc spells booleans "boolean"; the spec tables spell them "bool".

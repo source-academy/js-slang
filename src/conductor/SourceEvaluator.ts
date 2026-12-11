@@ -160,9 +160,7 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
   /**
    * Warns, once per run, that a `debugger;` statement does nothing on this evaluator.
    *
-   * Both pre-existing behaviours were invisible to the user: the legacy `'auto'` execution
-   * method silently *switched engines* on seeing a `debugger;` (see `determineExecutionMethod`),
-   * while this evaluator pins `'native'` and silently ignores it. A hint is better than either.
+   * This evaluator ignores `debugger;` without telling the user; a hint is better.
    *
    * Only §3/§4 get pointed at the CSE evaluator, because that is the only place one exists — the
    * frontend gates the CSE tab at `chapter >= Chapter.SOURCE_3`. Below that, say what happens and
@@ -208,11 +206,6 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
       this.dataVisualizerPlugin?.resetRun();
       this.warnIfDebuggerStatement(chunk);
       const result = await runFilesInContext({ [path]: chunk }, path, this.context, {
-        // Pin the engine. The default 'auto' silently switches to the CSE machine when verbose
-        // errors are on or the program contains a `debugger;` statement (see
-        // `determineExecutionMethod`), which this evaluator does not support. Revisit once the CSE
-        // evaluator exists and there is somewhere sensible to switch *to*.
-        executionMethod: 'native',
         // See this class's doc on modules: forced on from the first chunk that ever imports
         // anything, and stays on — a later chunk may reference what that one bound.
         forceAsyncTranspile: this.hasEverLoadedAModule,

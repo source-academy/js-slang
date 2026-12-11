@@ -2,7 +2,6 @@ import { SourceMapConsumer } from 'source-map';
 
 import createContext from './createContext';
 import { InterruptedError } from './errors/errors';
-import { setBreakpointAtLine } from './stdlib/inspector';
 import type { Context, ExecutionMethod, Finished, Result, Error as ResultError } from './types';
 import type { RecursivePartial } from './utils/typeUtils';
 import type { ModuleContext, ImportOptions } from './modules/moduleTypes';
@@ -16,7 +15,6 @@ export interface IOptions {
   steps: number;
   stepLimit: number;
   executionMethod: ExecutionMethod;
-  useSubst: boolean;
   isPrelude: boolean;
   envSteps: number;
 
@@ -31,8 +29,8 @@ export interface IOptions {
   shouldAddFileName: boolean | null;
 
   /**
-   * Forces the `native` runner to dual-compile (async mode) even when this particular chunk's own
-   * program contains no `import`. `runners.native` already switches to async mode on its own for a
+   * Forces the transpiler runner to dual-compile (async mode) even when this particular chunk's own
+   * program contains no `import`. `runners.transpiler` already switches to async mode on its own for a
    * program that imports something directly (`hasImports`); this is for the *other* half of that
    * decision — a chunk with no import of its own that may still *reach* a binding an earlier chunk
    * imported (a previously-loaded module's export, still in scope via the REPL's persistent eval
@@ -141,4 +139,4 @@ export function interrupt(context: Context) {
   context.errors.push(new InterruptedError(context.runtime.nodes[0]));
 }
 
-export { Context, createContext, ModuleContext, Result, setBreakpointAtLine };
+export { Context, createContext, ModuleContext, Result };

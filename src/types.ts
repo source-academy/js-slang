@@ -45,7 +45,7 @@ export interface ReplResult {
   toReplString: () => string;
 }
 
-export type ExecutionMethod = 'native' | 'auto' | 'cse-machine';
+export type ExecutionMethod = 'transpiler' | 'cse-machine';
 
 export interface NativeStorage {
   builtins: Map<string, Value>;
@@ -125,11 +125,6 @@ export interface Context<T = any> {
    * Used for storing the native context and other values
    */
   nativeStorage: NativeStorage;
-
-  /**
-   * Describes the language processor to be used for evaluation
-   */
-  executionMethod: ExecutionMethod;
 
   /**
    * Describes the custom language option to be used for evaluation

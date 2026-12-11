@@ -8,7 +8,6 @@ import { defaultAnalysisOptions } from '../modules/preprocessor/analyzer';
 import { defaultLinkerOptions } from '../modules/preprocessor/linker';
 import { parse } from '../parser/parser';
 import { hasImports } from '../transpiler/transpiler';
-import assert from '../utils/assert';
 import { validateProgram } from '../validator/validator';
 import {
   defaultDocsImporter,
@@ -17,13 +16,11 @@ import {
 } from '../modules/loader/importers';
 import type { RecursivePartial } from '../utils/typeUtils';
 import runners from './sourceRunner';
-import { determineExecutionMethod } from './utils';
 
 export const DEFAULT_SOURCE_OPTIONS: Readonly<IOptions> = {
   steps: 1000,
   stepLimit: -1,
-  executionMethod: 'auto',
-  useSubst: false,
+  executionMethod: 'transpiler',
   isPrelude: false,
   envSteps: -1,
   importOptions: {
@@ -41,7 +38,6 @@ export const DEFAULT_SOURCE_OPTIONS: Readonly<IOptions> = {
 async function sourceRunner(
   program: Program,
   context: Context,
-  isVerboseErrorsEnabled: boolean,
   options: RecursivePartial<IOptions> = {},
 ): Promise<Result> {
   // It is necessary to make a copy of the DEFAULT_SOURCE_OPTIONS object because merge()
@@ -59,21 +55,15 @@ async function sourceRunner(
     };
   }
 
-  if (theOptions.useSubst) {
-    return runners.substitution(program, context, theOptions);
-  }
-
-  determineExecutionMethod(theOptions, context, program, isVerboseErrorsEnabled);
-
   // All runners after this point evaluate the prelude.
   if (context.prelude !== null && !options.isPrelude) {
     const prelude = parse(context.prelude, context);
     if (prelude === null) return { status: 'error', context };
 
-    await sourceRunner(prelude, context, isVerboseErrorsEnabled, {
+    await sourceRunner(prelude, context, {
       ...options,
       isPrelude: true,
-      // The native runner picks async (dual) mode per chunk via `hasImports(program) ||
+      // The transpiler runner picks async (dual) mode per chunk via `hasImports(program) ||
       // forceAsyncTranspile` (see sourceRunner.ts) — the prelude must be compiled in that same mode
       // as the program it is about to run for, or its own higher-order functions (map, filter, ...)
       // stay on the sync trampoline while a program compiled in async mode hands them
@@ -85,7 +75,7 @@ async function sourceRunner(
     });
   }
 
-  if (context.executionMethod === 'cse-machine') {
+  if (theOptions.executionMethod === 'cse-machine') {
     if (options.isPrelude) {
       const preludeContext = { ...context, runtime: { ...context.runtime, debuggerOn: false } };
       const result = await runners['cse-machine'](program, preludeContext, theOptions);
@@ -96,11 +86,7 @@ async function sourceRunner(
     return runners['cse-machine'](program, context, theOptions);
   }
 
-  assert(
-    context.executionMethod !== 'auto',
-    'Execution method should have been properly determined!',
-  );
-  return runners.native(program, context, theOptions);
+  return runners.transpiler(program, context, theOptions);
 }
 
 /**
@@ -134,7 +120,7 @@ export async function sourceFilesRunner(
 
   context.previousPrograms.unshift(preprocessedProgram);
 
-  const result = await sourceRunner(preprocessedProgram, context, verboseErrors, options);
+  const result = await sourceRunner(preprocessedProgram, context, options);
 
   return {
     result,
