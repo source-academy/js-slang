@@ -4,6 +4,7 @@ import type { Context, IOptions, Result } from '..';
 import { Chapter } from '../langs';
 import type { FileGetter } from '../modules/moduleTypes';
 import preprocessFileImports from '../modules/preprocessor';
+import { validateFilePath } from '../modules/preprocessor/filePaths';
 import { defaultAnalysisOptions } from '../modules/preprocessor/analyzer';
 import { defaultLinkerOptions } from '../modules/preprocessor/linker';
 import { parse } from '../parser/parser';
@@ -15,6 +16,7 @@ import {
   defaultSourceTabImporter,
 } from '../modules/loader/importers';
 import type { RecursivePartial } from '../utils/typeUtils';
+import { setVerboseErrors } from '../utils/verboseErrors';
 import runners from './sourceRunner';
 
 export const DEFAULT_SOURCE_OPTIONS: Readonly<IOptions> = {
@@ -129,26 +131,33 @@ export async function sourceFilesRunner(
 }
 
 /**
- * Useful for just running a single line of code with the given context
- * However, if this single line of code is an import statement,
- * then the FileGetter is necessary, otherwise all local imports will
- * fail with ModuleNotFoundError
+ * Evaluates the files in the context. Everything that runs Source in this process goes through
+ * here: the Conductor evaluators and the tests.
  */
-export function runCodeInSource(
-  code: string,
+export async function runFiles(
+  files: Partial<Record<string, string>>,
+  entrypointFilePath: string,
   context: Context,
   options: RecursivePartial<IOptions> = {},
-  defaultFilePath: string = '/default.js',
-  fileGetter?: FileGetter,
-) {
-  return sourceFilesRunner(
-    path => {
-      if (path === defaultFilePath) return Promise.resolve(code);
-      if (!fileGetter) return Promise.resolve(undefined);
-      return fileGetter(path);
-    },
-    defaultFilePath,
+): Promise<Result> {
+  for (const filePath in files) {
+    const filePathError = validateFilePath(filePath);
+    if (filePathError !== null) {
+      context.errors.push(filePathError);
+      return { status: 'error', context };
+    }
+  }
+
+  const { result, verboseErrors } = await sourceFilesRunner(
+    p => Promise.resolve(files[p]),
+    entrypointFilePath,
     context,
-    options,
+    {
+      ...options,
+      shouldAddFileName: options.shouldAddFileName ?? Object.keys(files).length > 1,
+    },
   );
+  setVerboseErrors(verboseErrors);
+
+  return result;
 }

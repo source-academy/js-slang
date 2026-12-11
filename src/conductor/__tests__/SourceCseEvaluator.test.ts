@@ -158,7 +158,7 @@ describe('SourceCseEvaluator', () => {
 describe('prelude', () => {
   // map/filter/accumulate are defined in Source (context.prelude), not as native builtins, so
   // they exist only after the prelude has been evaluated. This evaluator drives the machine
-  // directly rather than through runFilesInContext, so it has to run the prelude itself —
+  // directly rather than through runFiles, so it has to run the prelude itself —
   // without that, every prelude name raised UndefinedVariableError in the CSE tab.
   test.each([
     ['map', 'map(x => x + 1, list(1, 2));'],

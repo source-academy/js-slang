@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { Chapter } from '../../langs';
-import { runCodeInSource } from '../../runner';
+import { runCode } from '../../utils/testing';
 import type { Context, Environment } from '../../types';
 import { stripIndent } from '../../utils/formatters';
 import { mockContext } from '../../utils/testing/mocks';
@@ -8,7 +8,7 @@ import { createProgramEnvironment } from '../utils';
 
 const getContextFrom = async (code: string, envSteps?: number) => {
   const context = mockContext(Chapter.SOURCE_4);
-  await runCodeInSource(code, context, {
+  await runCode(code, context, {
     envSteps,
     executionMethod: 'cse-machine',
   });

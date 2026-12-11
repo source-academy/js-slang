@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { runInContext } from '../index';
+import { runCode } from '../utils/testing';
 import { Chapter } from '../langs';
 import { Value } from '../types';
 import { stripIndent } from '../utils/formatters';
@@ -490,7 +490,7 @@ test('Test context reuse', async () => {
   ];
 
   for (const [code, expected] of snippets) {
-    const result = await runInContext(code, context);
+    const result = await runCode(code, context);
     assertFinishedResultValue(result, expected);
   }
 });
