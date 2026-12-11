@@ -19,13 +19,6 @@ function removeMatcher<T extends object>(obj: T): RemoveMatcher<T> {
   return obj;
 }
 
-// Copied @vitest/expect/dist/index.d.ts
-type Promisify<O> = {
-  [K in keyof O]: O[K] extends (...args: infer A) => infer R
-    ? Promisify<O[K]> & ((...args: A) => Promise<R>)
-    : O[K];
-};
-
 export function createTestContext(rawOptions: TestOptions = {}): TestContext {
   const { chapter, testBuiltins, languageOptions }: Exclude<TestOptions, Chapter> =
     typeof rawOptions === 'number'
@@ -130,7 +123,7 @@ export async function testFailure(code: string, options: TestOptions = {}) {
  * as if using `expect()`
  */
 export const expectFinishedResult = vi.defineHelper(
-  (code: string, options: TestOptions = {}): RemoveMatcher<Promisify<Assertion<Promise<any>>>> => {
+  (code: string, options: TestOptions = {}): RemoveMatcher<Assertion<Promise<void>, any>> => {
     return removeMatcher(
       expect(
         testSuccess(code, options).then(({ result }) => {
@@ -148,7 +141,7 @@ export const expectFinishedResult = vi.defineHelper(
 export const expectParsedError = (
   code: string,
   options: TestOptions = {},
-): RemoveMatcher<Promisify<Assertion<Promise<string>>>> => {
+): RemoveMatcher<Assertion<Promise<void>, string>> => {
   return removeMatcher(expect(testFailure(code, options)).resolves);
 };
 
@@ -170,7 +163,7 @@ export const snapshotFailure = vi.defineHelper(
 export function expectDisplayResult(
   code: string,
   options: TestOptions = {},
-): RemoveMatcher<Promisify<Assertion<Promise<string[]>>>> {
+): RemoveMatcher<Assertion<Promise<void>, string[]>> {
   return removeMatcher(
     expect(testSuccess(code, options).then(({ context: { displayResult } }) => displayResult))
       .resolves,
