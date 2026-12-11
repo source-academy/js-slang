@@ -4,7 +4,7 @@ import vitestPlugin from '@vitest/eslint-plugin'
 import { defineConfig } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 import globals from 'globals'
-import * as importPlugin from 'eslint-plugin-import'
+import * as importPlugin from 'eslint-plugin-import-x'
 import todoNeedsIssue from './eslint-rules/todo-needs-issue.mjs'
 
 export default defineConfig(
@@ -27,14 +27,14 @@ export default defineConfig(
       },
     },
     plugins: {
-      import: importPlugin
+      'import-x': importPlugin
     },
     rules: {
       'eqeqeq': ['error', 'always', { null: 'ignore' }],
-      'import/first': 'warn',
-      'import/newline-after-import': 'warn',
-      'import/no-duplicates': ['warn', { 'prefer-inline': true }],
-      'import/order': 'warn',
+      'import-x/first': 'warn',
+      'import-x/newline-after-import': 'warn',
+      'import-x/no-duplicates': ['warn', { 'prefer-inline': true }],
+      'import-x/order': 'warn',
 
       'no-constant-condition': ['warn', { checkLoops: false }],
       'no-restricted-imports': [
