@@ -49,12 +49,12 @@ const CODE = 'function f(x) {\n  const y = x + 1;\n  return y;\n}\ndisplay(f(1))
 describe('the editor commands of Source, as the host receives them', () => {
   test('are the three commands, with the keys of the shortcuts document', async () => {
     const web = await connect(Chapter.SOURCE_1);
-    expect(web.commands.map(({ id, keys }) => [id, keys])).toEqual([
+    expect(web.commands?.map(({ id, keys }) => [id, keys])).toEqual([
       ['bring-to-declaration', ['Mod-B']],
       ['modify-occurrences', ['Mod-M']],
       ['highlight-scope', ['Mod-Shift-H']],
     ]);
-    expect(web.commands.find(c => c.id === 'bring-to-declaration')?.opensDocumentation).toBe(true);
+    expect(web.commands?.find(c => c.id === 'bring-to-declaration')?.opensDocumentation).toBe(true);
   });
 
   test('bring to declaration moves the cursor to the declaration', async () => {
@@ -93,6 +93,32 @@ describe('the editor commands of Source, as the host receives them', () => {
     const code = 'const display = 1;\ndisplay;';
     expect(await web.run('bring-to-declaration', code, at(1, 2))).toEqual([
       { type: 'moveCursor', position: at(0, 6) },
+    ]);
+  });
+
+  test('bring to declaration on text of a string or a comment opens nothing', async () => {
+    const web = await connect(Chapter.SOURCE_1);
+    expect(await web.run('bring-to-declaration', '"display";', at(0, 3))).toEqual([]);
+    expect(await web.run('bring-to-declaration', '// const', at(0, 5))).toEqual([]);
+    expect(await web.run('bring-to-declaration', '/* display\n const */', at(1, 3))).toEqual([]);
+    expect(await web.run('bring-to-declaration', '`display ${1}`;', at(0, 3))).toEqual([]);
+    // A string that is not closed: the tokenizer stops, and there is no name there.
+    expect(await web.run('bring-to-declaration', '"display', at(0, 3))).toEqual([]);
+  });
+
+  test('bring to declaration on a property of an object opens nothing', async () => {
+    const web = await connect(Chapter.SOURCE_1);
+    expect(await web.run('bring-to-declaration', 'x.display;', at(0, 4))).toEqual([]);
+  });
+
+  test('bring to declaration finds a name on a later line, and at the end of the name', async () => {
+    const web = await connect(Chapter.SOURCE_1);
+    const code = '1;\n\n  display(1);';
+    expect(await web.run('bring-to-declaration', code, at(2, 9))).toEqual([
+      { type: 'openDocumentation', name: 'display' },
+    ]);
+    expect(await web.run('bring-to-declaration', code, at(2, 2))).toEqual([
+      { type: 'openDocumentation', name: 'display' },
     ]);
   });
 

@@ -10,11 +10,13 @@ import {
   BaseEditorCommandsRunnerPlugin,
   type EditorCommandContext,
 } from '@sourceacademy/runner-editor-commands';
+import { type Token, tokenizer, tokTypes as tt } from 'acorn';
 
+import { ACORN_PARSE_OPTIONS } from '../../../constants';
 import type { Chapter } from '../../../langs';
 import { findDeclaration, getAllOccurrencesInScope, getScope } from '../autocomplete/analysis';
 import { toRange, toSourcePosition } from '../autocomplete/analysis/protocol';
-import { builtinsByMeta, identifierCharRe } from '../autocomplete/highlight-rules';
+import { builtinsByMeta } from '../autocomplete/highlight-rules';
 
 /** The ids of the commands. They are the ones that the host maps the analysis requests to. */
 export const BRING_TO_DECLARATION = 'bring-to-declaration';
@@ -51,20 +53,31 @@ const COMMANDS: EditorCommandDescriptor[] = [
 /** The keywords that the editor colors as `storage.type`, and that the documentation explains. */
 const DOCUMENTED_KEYWORDS = new Set(['const', 'let', 'function']);
 
-const WORD = new RegExp(`[${identifierCharRe}][${identifierCharRe}0-9]*`, 'gy');
-
-/** The name or keyword that the cursor is in or at the end of, if any. */
+/**
+ * The name or keyword that the cursor is in or at the end of, if the code has one there: not text
+ * of a string or a comment, nor a property (`x.display`). Read with the tokenizer of the language,
+ * so that the answer does not depend on how an editor colors the code. A string that is not closed
+ * stops the tokenizer: what comes before the error is read, and nothing after it.
+ */
 function wordAt(code: string, { line, character }: EditorPosition): string | undefined {
-  const text = code.split('\n')[line] ?? '';
-  for (let start = 0; start <= character; start++) {
-    WORD.lastIndex = start;
-    const match = WORD.exec(text);
-    if (match && start + match[0].length >= character) {
-      return match[0];
+  const lines = code.split('\n');
+  let offset = character;
+  for (let i = 0; i < line; i++) {
+    offset += (lines[i]?.length ?? 0) + 1;
+  }
+  let previous: Token | undefined;
+  try {
+    for (const token of tokenizer(code, ACORN_PARSE_OPTIONS)) {
+      if (token.start > offset) {
+        break;
+      }
+      if (offset <= token.end && (token.type === tt.name || token.type.keyword !== undefined)) {
+        return previous?.type === tt.dot ? undefined : code.slice(token.start, token.end);
+      }
+      previous = token;
     }
-    if (match) {
-      start += match[0].length - 1;
-    }
+  } catch {
+    // The code is not valid from here on; what was found before is all there is.
   }
   return undefined;
 }
