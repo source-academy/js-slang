@@ -1296,6 +1296,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@sourceacademy/common-autocomplete@npm:^0.0.3":
+  version: 0.0.3
+  resolution: "@sourceacademy/common-autocomplete@npm:0.0.3"
+  checksum: 10c0/16abfa13c2f8649b3b9809a3cc880a67dd28696ed749904c46a4cd1ae6fcb99490a127dca390f2d32254c72131c56c92df3108ae4727fcd243ddd8936a161d58
+  languageName: node
+  linkType: hard
+
 "@sourceacademy/common-cse-machine@npm:^0.5.0":
   version: 0.5.0
   resolution: "@sourceacademy/common-cse-machine@npm:0.5.0"
@@ -1324,80 +1331,80 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sourceacademy/conductor@npm:^0.8.3":
-  version: 0.8.3
-  resolution: "@sourceacademy/conductor@npm:0.8.3"
-  checksum: 10c0/25a35004fd92abc3f9342c1928a6be884388d3a8465cdc26491ccf56566121dd7a68a0c305defe668dfe7b96eebe61e93059631f80a92e0d9a4dc2775090f3e5
+"@sourceacademy/conductor@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "@sourceacademy/conductor@npm:1.0.0"
+  checksum: 10c0/6dce1a2b289c78810f3e39f072af06829deaebd2042fc45ee6aa5c9c4cab6e308c316c6ab797ac7f37d4122a85ed067f3bc466e8f9dc3a4897f013260d78baca
   languageName: node
   linkType: hard
 
-"@sourceacademy/runner-autocomplete@npm:^0.0.3":
-  version: 0.0.3
-  resolution: "@sourceacademy/runner-autocomplete@npm:0.0.3"
-  dependencies:
-    "@sourceacademy/common-autocomplete": "npm:^0.0.2"
-  peerDependencies:
-    "@sourceacademy/conductor": ^0.8.0
-  checksum: 10c0/2ffa8470c17fe89583e8c9c8a0ebc0e76d579040914e8875e1a4b2b914084232ec77acfc52fc4019880f9fdc334f0788fe3d90fa9fbebeb0437794efcaf118cf
-  languageName: node
-  linkType: hard
-
-"@sourceacademy/runner-cse-machine@npm:^3.1.0":
-  version: 3.1.0
-  resolution: "@sourceacademy/runner-cse-machine@npm:3.1.0"
-  peerDependencies:
-    "@sourceacademy/common-cse-machine": ">=0.5.0"
-    "@sourceacademy/conductor": ^0.8.0
-  checksum: 10c0/1cca98ae6dcb56caecf5d0fa88b0e808c72b05a58d0de9d238d43079efbd6143cd8fd8fc14494718785a7a19bb98a6f899eb40caa888ec3c6d1dc94dd1700a60
-  languageName: node
-  linkType: hard
-
-"@sourceacademy/runner-data-visualizer@npm:^0.0.1":
-  version: 0.0.1
-  resolution: "@sourceacademy/runner-data-visualizer@npm:0.0.1"
-  peerDependencies:
-    "@sourceacademy/conductor": ">=0.3.0"
-  checksum: 10c0/d5e1530c90e9508ed8e32f23d906fdd46696f94ac720c0c7c11c5d57fbe1781c54ca91741c22b099779f2f9937c24b6ecf426daa59fe6db14376e6793414c849
-  languageName: node
-  linkType: hard
-
-"@sourceacademy/runner-editor-commands@npm:^0.0.2":
-  version: 0.0.2
-  resolution: "@sourceacademy/runner-editor-commands@npm:0.0.2"
-  dependencies:
-    "@sourceacademy/common-editor-commands": "npm:^0.0.2"
-  peerDependencies:
-    "@sourceacademy/conductor": ^0.8.0
-  checksum: 10c0/6dfd9687f2e650dc1100725673dfd4b0a5efdd7165944d1ffc104d283e3e740076d5654e677ef724982fca76a0eaf78f4c85ede37dfa05964769697747c657e7
-  languageName: node
-  linkType: hard
-
-"@sourceacademy/runner-module-loader@npm:^0.0.1":
-  version: 0.0.1
-  resolution: "@sourceacademy/runner-module-loader@npm:0.0.1"
-  peerDependencies:
-    "@sourceacademy/conductor": ">=0.3.0"
-  checksum: 10c0/848d2a943cc0523ba6f6913d18ab8a1538e83998968e18b097c2bb485100cdbb701428168483a270a0451285a8d04019829f50b8321b8f1268313f7586b5a23c
-  languageName: node
-  linkType: hard
-
-"@sourceacademy/runner-stepper@npm:^0.1.0":
+"@sourceacademy/runner-autocomplete@npm:^0.1.0":
   version: 0.1.0
-  resolution: "@sourceacademy/runner-stepper@npm:0.1.0"
+  resolution: "@sourceacademy/runner-autocomplete@npm:0.1.0"
+  dependencies:
+    "@sourceacademy/common-autocomplete": "npm:^0.0.3"
   peerDependencies:
-    "@sourceacademy/conductor": ^0.8.0
-  checksum: 10c0/c4c9a26d534b78afce6e03b6f888adf0ffc2e67f7558440f0093858456570b825291f08f12de4e9377aeaa7525f610a5464559d4c3804ccc67e84a210a5c394e
+    "@sourceacademy/conductor": ^1.0.0
+  checksum: 10c0/805b389113cdc80025b2136c9ec3e6e033e5786532b643be054ddd1a8f1da7f6730cfb32b267c56240792023f63a596afb9c3034b62d29b1f98077ff934abe9b
   languageName: node
   linkType: hard
 
-"@sourceacademy/web-editor-commands@npm:^0.0.2":
-  version: 0.0.2
-  resolution: "@sourceacademy/web-editor-commands@npm:0.0.2"
+"@sourceacademy/runner-cse-machine@npm:^4.0.0":
+  version: 4.0.0
+  resolution: "@sourceacademy/runner-cse-machine@npm:4.0.0"
+  peerDependencies:
+    "@sourceacademy/common-cse-machine": ">=0.6.2"
+    "@sourceacademy/conductor": ^1.0.0
+  checksum: 10c0/2f6a6e5dabeb693e1fd93da2b696b3a0a2eeab6fa78030bde99ce00a09bf6896906289bd2d2eee1a045fad9bcd24a68cb6584c38d23cb1979e756426033c8039
+  languageName: node
+  linkType: hard
+
+"@sourceacademy/runner-data-visualizer@npm:^0.1.0":
+  version: 0.1.0
+  resolution: "@sourceacademy/runner-data-visualizer@npm:0.1.0"
+  peerDependencies:
+    "@sourceacademy/conductor": ^1.0.0
+  checksum: 10c0/966554c3df1f8a567e92946864b625ba23f6a91963450fc315abfba6ef85be5b21192ad928afc02e7579b86f76135d0b92ac4c52b2da81471b7fb760fb5dcd5b
+  languageName: node
+  linkType: hard
+
+"@sourceacademy/runner-editor-commands@npm:^0.1.0":
+  version: 0.1.0
+  resolution: "@sourceacademy/runner-editor-commands@npm:0.1.0"
   dependencies:
     "@sourceacademy/common-editor-commands": "npm:^0.0.2"
   peerDependencies:
-    "@sourceacademy/conductor": ^0.8.0
-  checksum: 10c0/fc565cfa4bc4bcea767fcc090a617594bb9f97e335a864a8c7486f9780a3c436fd992b1ea96f15a4cee3407ed5e194209838acf657c2f5806bb7c7539761204e
+    "@sourceacademy/conductor": ^1.0.0
+  checksum: 10c0/f17cd34ef6f7951b00c425c05ffa2c27ebe2b81805a4e394525a3c0aee3396132bbdd24654adb1d76c5bbee5808a1e376ed3fa7166df62f9d102a6260a183099
+  languageName: node
+  linkType: hard
+
+"@sourceacademy/runner-module-loader@npm:^0.2.0":
+  version: 0.2.0
+  resolution: "@sourceacademy/runner-module-loader@npm:0.2.0"
+  peerDependencies:
+    "@sourceacademy/conductor": ^1.0.0
+  checksum: 10c0/9bff1b56d45b548d45440ca91b993274306bd8c8af5bdcc448c695ceb54842116aacead7ff7c7b6c9c4f61b6e6792fa900120940adfc24518e98ab2b82e4c858
+  languageName: node
+  linkType: hard
+
+"@sourceacademy/runner-stepper@npm:^0.2.0":
+  version: 0.2.0
+  resolution: "@sourceacademy/runner-stepper@npm:0.2.0"
+  peerDependencies:
+    "@sourceacademy/conductor": ^1.0.0
+  checksum: 10c0/be12b6b41ed6a581cc5fa31a918e512b66b092956c037627ebdeec247f45786344085d48286073b1d3473263df08aa47799f78fb458af7904bab38894c8c467a
+  languageName: node
+  linkType: hard
+
+"@sourceacademy/web-editor-commands@npm:^0.1.0":
+  version: 0.1.0
+  resolution: "@sourceacademy/web-editor-commands@npm:0.1.0"
+  dependencies:
+    "@sourceacademy/common-editor-commands": "npm:^0.0.2"
+  peerDependencies:
+    "@sourceacademy/conductor": ^1.0.0
+  checksum: 10c0/c8cf81be2b892c0802b5f76d2975a792a9d3a33254da2a153d3a382118410e9b5b2458fea0932def2530dcb92801d0892569ca1de188b894ae3fadd09f083002
   languageName: node
   linkType: hard
 
@@ -3015,14 +3022,14 @@ __metadata:
     "@sourceacademy/common-data-visualizer": "npm:^0.0.1"
     "@sourceacademy/common-editor-commands": "npm:^0.0.2"
     "@sourceacademy/common-stepper": "npm:^0.1.0"
-    "@sourceacademy/conductor": "npm:^0.8.3"
-    "@sourceacademy/runner-autocomplete": "npm:^0.0.3"
-    "@sourceacademy/runner-cse-machine": "npm:^3.1.0"
-    "@sourceacademy/runner-data-visualizer": "npm:^0.0.1"
-    "@sourceacademy/runner-editor-commands": "npm:^0.0.2"
-    "@sourceacademy/runner-module-loader": "npm:^0.0.1"
-    "@sourceacademy/runner-stepper": "npm:^0.1.0"
-    "@sourceacademy/web-editor-commands": "npm:^0.0.2"
+    "@sourceacademy/conductor": "npm:^1.0.0"
+    "@sourceacademy/runner-autocomplete": "npm:^0.1.0"
+    "@sourceacademy/runner-cse-machine": "npm:^4.0.0"
+    "@sourceacademy/runner-data-visualizer": "npm:^0.1.0"
+    "@sourceacademy/runner-editor-commands": "npm:^0.1.0"
+    "@sourceacademy/runner-module-loader": "npm:^0.2.0"
+    "@sourceacademy/runner-stepper": "npm:^0.2.0"
+    "@sourceacademy/web-editor-commands": "npm:^0.1.0"
     "@types/estree": "npm:^1.0.5"
     "@types/lodash": "npm:^4.14.202"
     "@types/node": "npm:^24.12.2"
