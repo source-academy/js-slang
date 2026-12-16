@@ -9,24 +9,13 @@ import type { IChannel, IConduit } from '@sourceacademy/conductor/conduit';
 import type { IRunnerPlugin } from '@sourceacademy/conductor/runner';
 import { BaseAutoCompleteRunnerPlugin } from '@sourceacademy/runner-autocomplete';
 import { parse as acornLooseParse } from 'acorn-loose';
-import type es from 'estree';
 
 import { ACORN_PARSE_OPTIONS } from '../../../constants';
 import type { Chapter } from '../../../langs';
 import { findDeclaration, getAllOccurrencesInScope, getScope } from './analysis';
+import { toRange, toSourcePosition } from './analysis/protocol';
 import sourceMode from './mode';
 import { getNames } from './resolver';
-
-/** The analysis has acorn's positions (`line` 1-based); the editor's protocol is 0-based, as LSP is. */
-const toSourcePosition = ({ line, character }: AnalysisPosition) => ({
-  line: line + 1,
-  column: character,
-});
-
-const toRange = ({ start, end }: es.SourceLocation): AnalysisRange => ({
-  start: { line: start.line - 1, character: start.column },
-  end: { line: end.line - 1, character: end.column },
-});
 
 export default class AutoCompletePlugin extends BaseAutoCompleteRunnerPlugin {
   private readonly chapter: Chapter;

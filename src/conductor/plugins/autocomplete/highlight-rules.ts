@@ -71,7 +71,7 @@ const identifierRe = `[${identifierCharRe}][${identifierCharRe}0-9]*`;
  * themselves and with `resolver.ts`'s own `getBuiltins`, rather than a hand-maintained duplicate
  * list (which is exactly how the pre-Conductor version of this file drifted enough to need
  * per-chapter manual upkeep). */
-function builtinsByMeta(chapter: Chapter): { functions: string[]; constants: string[] } {
+export function builtinsByMeta(chapter: Chapter): { functions: string[]; constants: string[] } {
   const symbols = [...miscJSON, ...mathJSON];
   if (chapter >= Chapter.SOURCE_2) symbols.push(...listJSON);
   if (chapter >= Chapter.SOURCE_3)

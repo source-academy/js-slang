@@ -11,6 +11,7 @@ import { EvaluatorSyntaxError } from '@sourceacademy/conductor/common';
 
 import { fetchRunConfig, STEPPER_STEP_CAP } from './cse/runConfig';
 import { registerAutoCompletePlugin } from './plugins/autocomplete';
+import { registerEditorCommandsPlugin } from './plugins/editorCommands';
 import { SourceDataVisualizerRunnerPlugin } from './dataVisualizer/SourceDataVisualizerRunnerPlugin';
 import { isWarning, toConductorError, unknownToConductorError } from './errors';
 import { SourceStepperRunnerPlugin } from './stepper/SourceStepperRunnerPlugin';
@@ -45,6 +46,7 @@ abstract class SourceStepperEvaluatorBase extends BasicEvaluator {
     super(conductor);
     this.chapter = chapter;
     registerAutoCompletePlugin(conductor, chapter);
+    registerEditorCommandsPlugin(conductor, chapter);
     if (chapter >= Chapter.SOURCE_2) {
       this.dataVisualizerPlugin = conductor.registerPlugin(SourceDataVisualizerRunnerPlugin);
       conductor.hostLoadPlugin(DATA_VISUALIZER_DIRECTORY_ID);
