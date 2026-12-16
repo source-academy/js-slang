@@ -11,6 +11,7 @@ import type { Context, Value } from '../types';
 import { simple } from '../utils/ast/walkers';
 import { callIfFuncAndRightArgsAsync } from '../utils/operators';
 import { registerAutoCompletePlugin } from './plugins/autocomplete';
+import { registerEditorCommandsPlugin } from './plugins/editorCommands';
 import { SourceDataVisualizerRunnerPlugin } from './dataVisualizer/SourceDataVisualizerRunnerPlugin';
 import { isWarning, toConductorError, unknownToConductorError } from './errors';
 import { asInterfacableEvaluator, SourceDataHandler } from './modules/SourceDataHandler';
@@ -85,6 +86,7 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
     super(conductor);
     this.chapter = chapter;
     registerAutoCompletePlugin(conductor, chapter);
+    registerEditorCommandsPlugin(conductor, chapter);
 
     this.conductor.registerPlugin(
       ModuleLoaderRunnerPlugin,

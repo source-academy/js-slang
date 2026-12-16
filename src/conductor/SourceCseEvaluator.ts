@@ -14,6 +14,7 @@ import { collectSnapshots } from './cse/collectSnapshots';
 import { collectUsedGlobalNames } from './cse/usedGlobals';
 import { CSE_STEP_CAP, fetchRunConfig } from './cse/runConfig';
 import { registerAutoCompletePlugin } from './plugins/autocomplete';
+import { registerEditorCommandsPlugin } from './plugins/editorCommands';
 import { SourceDataVisualizerRunnerPlugin } from './dataVisualizer/SourceDataVisualizerRunnerPlugin';
 import { isWarning, toConductorError, unknownToConductorError } from './errors';
 
@@ -68,6 +69,7 @@ abstract class SourceCseEvaluatorBase extends BasicEvaluator {
     super(conductor);
     this.chapter = chapter;
     registerAutoCompletePlugin(conductor, chapter);
+    registerEditorCommandsPlugin(conductor, chapter);
     this.dataVisualizerPlugin = conductor.registerPlugin(SourceDataVisualizerRunnerPlugin);
     conductor.hostLoadPlugin(DATA_VISUALIZER_DIRECTORY_ID);
     this.context = this.freshContext();
