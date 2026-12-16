@@ -1,0 +1,67 @@
+\input source_header.tex
+
+\begin{document}
+  \thispagestyle{empty}
+
+\markright{Source Academy, JavaScript Editor Shortcuts}
+\begin{center}
+  {\Large {\bf JavaScript Editor Shortcuts}}\\[10mm]
+
+  {\large Source Academy}\\[5mm]
+
+  {\large \today}\\[10mm]
+\end{center}
+
+\noindent
+When you write JavaScript \S 1--4 programs in the Source Academy editor,
+three keyboard shortcuts help you with the names in your program.
+They need the understanding of JavaScript that the JavaScript evaluators have,
+which is why they are described here and not with the shortcuts that work in
+every language.
+
+\section*{Using the shortcuts}
+
+Click in the editor first: the shortcuts work while the editor has the
+keyboard focus. Put the cursor on a name, and press the keys.
+On a Mac, use the Command key where the table says Ctrl.
+
+\begin{center}
+\begin{tabular}{|l|l|l|}
+\hline
+{\bf Windows and Linux} & {\bf Mac} & {\bf Action}\\
+\hline
+Ctrl-B & Command-B & Bring the cursor to the declaration\\
+Ctrl-M & Command-M & Modify all occurrences of the name\\
+Ctrl-Shift-H & Command-Shift-H & Highlight the scope of the declaration\\
+\hline
+\end{tabular}
+\end{center}
+
+\section*{Bring the cursor to the declaration}
+
+On a name that your program declares, the cursor moves to the declaration.
+On a name of the library of the language, such as \lstinline{display},
+and on a keyword that starts a declaration, such as \lstinline{const},
+\lstinline{let} or \lstinline{function}, a new tab opens
+with the documentation of the language.
+
+\section*{Modify all occurrences}
+
+All occurrences of the name under the cursor are selected.
+What you type then replaces all of them at once, which renames the name
+everywhere in your program.
+
+\section*{Highlight the scope}
+
+The part of the program in which the declaration of the name under the cursor
+is visible is highlighted. For a name that you declare in a function,
+this is the body of the function; for a name that you declare at the top level,
+it is the whole program.
+
+\section*{Other shortcuts}
+
+The shortcuts that work in every language, such as Shift-Enter for running
+your program, are described in
+\href{https://docs.sourceacademy.org/learner/keyboard-shortcuts}{\color{blue}Keyboard shortcuts}.
+
+\end{document}

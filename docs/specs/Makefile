@@ -13,7 +13,8 @@ SPECS = $(SPECSNUMS:%=source_%)
 # forwarding alias, so their PDF URLs don't say "source" either, without renaming any of their
 # own body text.
 JSSPECS = javascript_1 javascript_2 javascript_3 javascript_4 \
-	javascript_2_stepper javascript_3_cse javascript_styleguide
+	javascript_2_stepper javascript_3_cse javascript_styleguide \
+	javascript_editor_shortcuts
 
 PDFSPECS = $(SPECS:%=%.pdf) $(JSSPECS:%=%.pdf)
 
