@@ -41,39 +41,32 @@ const DEFAULT_VALUES = {
 } as const;
 
 /**
- * js-slang's Conductor {@link IDataHandler}: the object a module talks to when it needs to build or
- * inspect a value on the Source side.
+ * js-slang's Conductor {@link IDataHandler}: the object a module talks to when it needs to build or inspect a value on
+ * the Source side.
  *
- * Conductor does not let a module hold a live reference. Every compound value crosses the boundary
- * as an opaque identifier (`PairIdentifier`, `ArrayIdentifier`, `ClosureIdentifier`), and the module
- * comes back here to read or write it. This class is the table those identifiers index into.
+ * A module never holds a live reference: every compound value crosses the boundary as an opaque identifier
+ * (`PairIdentifier`, `ArrayIdentifier`, `ClosureIdentifier`), and the module comes back here to read or write it. This
+ * class is the table those identifiers index into.
  *
  * ## Why a private table rather than live Source values
  *
- * A Source pair already *is* a two-element JS array, so this handler could have handed out
- * identifiers backed by the student's actual values, making a module's `pair_settail` mutate the
- * pair the student holds. That was considered and rejected (#2081): keeping the table private
- * matches py-slang, and — more importantly — keeps the boundary one-directional, so a module cannot
- * reach into the evaluator's heap through a handle it was given for reading.
+ * A Source pair is a two-element JS array, so identifiers could have been backed by the student's actual values, making
+ * a module's `pair_settail` mutate the pair the student holds. A private table matches py-slang and keeps the boundary
+ * one-directional: a module cannot reach into the evaluator's heap through a handle it was given for reading.
  *
- * The consequence is that values are **converted** across the boundary rather than shared. That
- * conversion is not in this file: this class never sees a js-slang value. Engine values enter only
- * through the `ExternCallable` passed to {@link closure_make}, and through the arguments and results
- * flowing through {@link closure_call} — all of which the interop layer builds.
+ * So values are converted across the boundary, not shared. The conversion is not in this file, which never sees a
+ * js-slang value: engine values enter only through the `ExternCallable` passed to {@link closure_make} and through the
+ * arguments and results of {@link closure_call}, all built by the interop layer.
  *
  * ## Why the shapes are more forgiving than the types suggest
  *
- * The module bundles are **shared between languages** — the same `rune`, `sound` and `midi` builds
- * serve Source and Python. So this handler has to accept the same shapes py-slang's does, or a
- * bundle that works from Python breaks from Source. Two places where that matters:
+ * The module bundles (`rune`, `sound`, `midi`) are shared between Source and Python, so this handler accepts the same
+ * shapes py-slang's does:
  *
- * - `pair_head`/`pair_tail`/`pair_sethead`/`pair_settail`/`pair_assert` work on a `DataType.ARRAY`
- *   of length ≥ 2 as well as a genuine `PAIR`. A pair is just a two-element array, and module code
- *   is free to keep calling `pair_head` for clarity on a value it was handed as an array.
- * - The list helpers (`is_list`, `list_to_vec`, `length`, `accumulate`) accept either a `PAIR`/
- *   `EMPTY_LIST` chain or a flat `ARRAY`.
- *
- * Both tolerances are deliberately copied from py-slang rather than re-derived.
+ * - `pair_head`/`pair_tail`/`pair_sethead`/`pair_settail`/`pair_assert` work on a `DataType.ARRAY` of length >= 2 as
+ *   well as a genuine `PAIR`.
+ * - The list helpers (`is_list`, `list_to_vec`, `length`, `accumulate`) accept either a `PAIR`/`EMPTY_LIST` chain or a
+ *   flat `ARRAY`.
  */
 export class SourceDataHandler implements IDataHandler {
   readonly hasDataInterface = true as const;
@@ -114,14 +107,12 @@ export class SourceDataHandler implements IDataHandler {
   }
 
   /**
-   * Resolves a value the caller is treating as a pair, whether it is a genuine `PAIR` or an `ARRAY`
-   * of length ≥ 2 — see the class comment on why both are accepted. Returns a view that writes
-   * back to whichever table actually owns the value.
+   * Resolves a value the caller treats as a pair, a genuine `PAIR` or an `ARRAY` of length >= 2 (see the class comment).
+   * Returns a view that writes back to whichever table owns the value.
    *
-   * The array-backed `setHead`/`setTail` enforce `array.type` on the incoming value, exactly as
-   * `array_set` does — without this, `pair_sethead` on a typed array would be a second, unchecked
-   * way to write into it, silently breaking the array's own homogeneity (writing a `CONST_STRING`
-   * into a `NUMBER` array, say) in a way `array_get` and `array_type` would then both disagree with.
+   * The array-backed `setHead`/`setTail` enforce `array.type` on the incoming value, as `array_set` does. Otherwise
+   * `pair_sethead` on a typed array would be an unchecked second way to write into it (a `CONST_STRING` into a `NUMBER`
+   * array, say), and `array_get` and `array_type` would then disagree about its contents.
    */
   private resolvePairView(p: TypedValue<DataType.PAIR>): {
     head: TypedValue<DataType>;
@@ -264,8 +255,7 @@ export class SourceDataHandler implements IDataHandler {
     if (!Number.isInteger(idx) || idx < 0 || idx >= array.elements.length) {
       throw new InvalidIndexError(idx, array.elements.length);
     }
-    // An array created with an explicit element type stays homogeneous; a VOID-typed one is the
-    // untyped case conductor's own docs discourage, and accepts anything.
+    // A typed array stays homogeneous; a VOID-typed one is untyped, which conductor's docs discourage, and accepts anything.
     if (array.type !== DataType.VOID && !isSameType(tv.type, array.type)) {
       throw new InvalidTypeError('an array element', typeName(array.type), typeName(tv.type));
     }
@@ -295,10 +285,9 @@ export class SourceDataHandler implements IDataHandler {
   // ------------------------------------------------------------- closures
 
   /**
-   * `isVararg` is an extension beyond `IDataHandler`, whose `closure_make` takes only three
-   * arguments — `IFunctionSignature` has no way to express a variadic closure. A module therefore
-   * never passes it; only js-slang's own interop layer does, when it wraps a variadic Source
-   * function such as `draw_data(x1, ...xs)`. py-slang extends the signature the same way.
+   * `isVararg` extends `IDataHandler`, whose `closure_make` takes three arguments (`IFunctionSignature` cannot express a
+   * variadic closure). A module never passes it; js-slang's interop layer does, when it wraps a variadic Source function
+   * such as `draw_data(x1, ...xs)`. py-slang extends the signature the same way.
    */
   async closure_make<const Arg extends readonly DataType[], const Ret extends DataType>(
     sig: IFunctionSignature<Arg, Ret>,
@@ -328,17 +317,14 @@ export class SourceDataHandler implements IDataHandler {
   }
 
   /**
-   * A pair and a two-element array are the same thing to a module (see the class comment), so a
-   * declared `PAIR`/`LIST` is satisfied by an `ARRAY`. Without this, a bundle that encodes a list as
-   * an `ARRAY` — which py-slang's interop does — fails its own signature check.
+   * A pair and a two-element array are the same thing to a module (see the class comment), so a declared `PAIR`/`LIST`
+   * is satisfied by an `ARRAY`. Otherwise a bundle that encodes a list as an `ARRAY`, as py-slang's interop does, fails
+   * its own signature check.
    *
-   * Deliberately one-directional: the reverse (a declared `ARRAY` accepting an actual `PAIR`) is NOT
-   * allowed, even though it sounds symmetric. `resolveArray`/`array_get`/`array_set` only ever
-   * consult `arrayMap` — a genuine (non-array-backed) `PAIR` has no entry there — so accepting one
-   * here would let a value straight through the signature check only to throw
-   * `InvalidIdentifierError` the moment the closure actually calls an array operation on it. Letting
-   * that check fail immediately, at the boundary, is a far clearer error than a mismatched promise
-   * a few lines further into the module's own code.
+   * One-directional on purpose: a declared `ARRAY` does not accept an actual `PAIR`. `resolveArray`/`array_get`/
+   * `array_set` only consult `arrayMap`, which has no entry for a genuine `PAIR`, so accepting one would pass the
+   * signature check and then throw `InvalidIdentifierError` once the closure uses an array operation on it. Failing at
+   * the boundary is a clearer error.
    */
   private typesCompatible(declared: DataType, actual: DataType): boolean {
     if (declared === DataType.ANY) return true;
@@ -386,18 +372,18 @@ export class SourceDataHandler implements IDataHandler {
   }
 
   /**
-   * The escape hatch for a module that must call a Source closure from synchronous code — the
-   * `sound` bundle sampling a student's wave function 44100 times a second, or `pix_n_flix` running
-   * a per-frame filter. Not part of `IDataHandler`; both bundles probe for it with
-   * `evaluator.closure_call_sync?.bind(evaluator)` and fall back to `closure_call_unchecked`.
+   * The escape hatch for a module that must call a Source closure from synchronous code: the `sound` bundle sampling a
+   * student's wave function 44100 times a second, or `pix_n_flix` running a per-frame filter. Not part of
+   * `IDataHandler`; both bundles probe for it with `evaluator.closure_call_sync?.bind(evaluator)` and fall back to
+   * `closure_call_unchecked`.
    *
-   * An `ExternCallable` may carry a `.sync` twin: a plain function computing the same result with no
-   * generator indirection, set by the interop layer **only** when it can prove the closure never
-   * needs a host round-trip. Returning `undefined` means "no sync form, use the async path", which
-   * is unambiguous because a real result is always a `{ type, value }` object — even for `VOID`.
+   * An `ExternCallable` may carry a `.sync` twin: a plain function computing the same result with no generator
+   * indirection, set by the interop layer only when it can prove the closure never needs a host round-trip. Returning
+   * `undefined` means "no sync form, use the async path"; that is unambiguous because a real result is always a
+   * `{ type, value }` object, even for `VOID`.
    *
-   * This handler only forwards. Deciding when a Source closure may carry a `.sync` twin is the
-   * interop layer's job, and it cannot be answered until the async spine exists (#2081).
+   * This handler only forwards. When a closure may carry a `.sync` twin is for the interop layer to decide, which it
+   * cannot until the async spine exists.
    */
   closure_call_sync<T extends DataType>(
     c: TypedValue<DataType.CLOSURE, T>,
@@ -450,14 +436,12 @@ export class SourceDataHandler implements IDataHandler {
   // ------------------------------------------------------------ lifetimes
 
   /**
-   * `tie`/`untie` let an evaluator with its own garbage collector keep a dependee alive as long as
-   * its dependent. js-slang has no such collector at this boundary: every table above holds a strong
-   * reference for the lifetime of the handler, so everything is already tied and nothing can be
-   * untied. Both are therefore no-ops rather than throws — py-slang throws `Method not implemented`,
-   * which would abort a student's program for a call that asks for something already guaranteed.
+   * `tie`/`untie` let an evaluator with its own garbage collector keep a dependee alive as long as its dependent.
+   * js-slang has no such collector at this boundary: every table holds a strong reference for the handler's lifetime, so
+   * everything is already tied and nothing can be untied. Both are no-ops; py-slang throws `Method not implemented`,
+   * which would abort a student's program over a call that asks for what is already guaranteed.
    *
-   * The honest cost is that identifiers are never reclaimed within a run. That is a leak, and it is
-   * the reason {@link reset} exists.
+   * The cost is that identifiers are never reclaimed within a run: a leak, which is why {@link reset} exists.
    */
   async tie(
     _dependent: TypedValue<DataType>,
@@ -474,19 +458,13 @@ export class SourceDataHandler implements IDataHandler {
   }
 
   /**
-   * Drops every identifier issued so far. Called between runs, not between REPL chunks: a value a
-   * module is still holding across chunks (a `sound` still playing, a `pix_n_flix` filter) must
-   * survive, but nothing should survive pressing Run again.
+   * Drops every identifier issued so far. Called between runs, not between REPL chunks: a value a module holds across
+   * chunks (a `sound` still playing, a `pix_n_flix` filter) must survive, but nothing should survive pressing Run again.
    *
-   * `uniqueId` is deliberately NOT reset here, even though every table it indexes into is cleared.
-   * A module can hold a handle from a *previous* run past this call — the exact "still playing
-   * sound" case this method exists to let survive across chunks is also, structurally, nothing
-   * more than a module retaining a stale reference across a call to `reset()` it doesn't know
-   * happened. If ids restarted at 0, the next value created after this reset would get the same
-   * numeric id as the first value from the run before it, and a stale handle would silently read
-   * or mutate the new run's unrelated value instead of raising `InvalidIdentifierError` the way a
-   * genuinely dangling handle should. Keeping the counter monotonic for the handler's entire
-   * lifetime is what keeps that error honest.
+   * `uniqueId` is deliberately NOT reset, though every table it indexes into is cleared. A module can hold a handle from
+   * a previous run past this call. If ids restarted at 0, the next value created would get the same id as the first
+   * value of the previous run, and a stale handle would silently read or mutate that unrelated value instead of raising
+   * `InvalidIdentifierError`. A counter that is monotonic for the handler's lifetime keeps that error honest.
    */
   reset(): void {
     this.pairMap.clear();
@@ -506,9 +484,8 @@ export class SourceDataHandler implements IDataHandler {
   }
 
   /**
-   * Reads a list's elements, accepting either a `PAIR`/`EMPTY_LIST` chain or a flat `ARRAY` — see
-   * the class comment. Improper lists and dangling handles both throw, which is what makes
-   * {@link is_list} answerable by trying.
+   * Reads a list's elements from either a `PAIR`/`EMPTY_LIST` chain or a flat `ARRAY` (see the class comment). Improper
+   * lists and dangling handles both throw, which is what makes {@link is_list} answerable by trying.
    */
   private readListElements(xs: TypedValue<DataType>): TypedValue<DataType>[] {
     if (xs.type === DataType.ARRAY) {
@@ -565,14 +542,13 @@ export class SourceDataHandler implements IDataHandler {
 }
 
 /**
- * `ModuleLoaderRunnerPlugin` wants one object satisfying `IInterfacableEvaluator`
- * (`IEvaluator & IDataHandler`), but the two halves live on two objects: the evaluator itself, and
- * its {@link SourceDataHandler}. This proxy presents them as one, so registration stays a single
- * call rather than twenty forwarding methods per evaluator.
+ * `ModuleLoaderRunnerPlugin` wants one object satisfying `IInterfacableEvaluator` (`IEvaluator & IDataHandler`), but the
+ * two halves live on two objects: the evaluator and its {@link SourceDataHandler}. This proxy presents them as one, so
+ * registration stays a single call rather than twenty forwarding methods per evaluator.
  *
- * Methods are bound to the handler before being returned. A bare `Reflect.get` hands back an unbound
- * method, and calling it through the proxy would set `this` to the proxy — so `this.uniqueId++` in
- * `pair_make` would read and write the *evaluator*, silently issuing duplicate identifiers.
+ * Methods are bound to the handler before being returned: a bare `Reflect.get` returns an unbound method, which called
+ * through the proxy gets the proxy as `this`, so `this.uniqueId++` in `pair_make` would read and write the evaluator and
+ * issue duplicate identifiers.
  */
 export function asInterfacableEvaluator(
   evaluator: IEvaluator,
