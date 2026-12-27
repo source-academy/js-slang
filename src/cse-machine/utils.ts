@@ -29,89 +29,38 @@ import {
   type InstrTypeToInstr,
 } from './types';
 
-/**
- * Typeguard for Instr to distinguish between program statements and instructions.
- *
- * @param command A ControlItem
- * @returns true if the ControlItem is an instruction and false otherwise.
- */
 export const isInstr = (command: ControlItem): command is Instr => {
   return 'instrType' in command;
 };
 
-/**
- * Typeguard for Node to distinguish between program statements and instructions.
- *
- * @param command A ControlItem
- * @returns true if the ControlItem is a Node or StatementSequence, false if it is an instruction.
- */
 export const isNode = (command: ControlItem): command is Node => {
   return 'type' in command;
 };
 
-/**
- * Typeguard for esReturnStatement. To verify if a Node is an esReturnStatement.
- *
- * @param node a Node
- * @returns true if node is an esReturnStatement, false otherwise.
- */
 export const isReturnStatement = (node: Node): node is es.ReturnStatement => {
   return node.type === 'ReturnStatement';
 };
 
-/**
- * Typeguard for esIfStatement. To verify if a Node is an esIfStatement.
- *
- * @param node a Node
- * @returns true if node is an esIfStatement, false otherwise.
- */
 export const isIfStatement = (node: Node): node is es.IfStatement => {
   return node.type === 'IfStatement';
 };
 
-/**
- * Typeguard for esBlockStatement. To verify if a Node is a block statement.
- *
- * @param node a Node
- * @returns true if node is an esBlockStatement, false otherwise.
- */
 export const isBlockStatement = (node: Node): node is es.BlockStatement => {
   return node.type === 'BlockStatement';
 };
 
-/**
- * Typeguard for StatementSequence. To verify if a ControlItem is a statement sequence.
- *
- * @param node a ControlItem
- * @returns true if node is a StatementSequence, false otherwise.
- */
 export const isStatementSequence = (node: ControlItem): node is StatementSequence => {
   return isNode(node) && node.type === 'StatementSequence';
 };
 
-/**
- * Typeguard for esRestElement. To verify if a Node is a block statement.
- *
- * @param node a Node
- * @returns true if node is an esRestElement, false otherwise.
- */
 export const isRestElement = (node: Node): node is es.RestElement => {
   return node.type === 'RestElement';
 };
 
-/**
- * Generate a unique id, for use in environments, arrays and closures.
- *
- * @param context the context used to provide the new unique id
- * @returns a unique id
- */
 export const uniqueId = (context: Context): string => {
   return `${context.runtime.objectCount++}`;
 };
 
-/**
- * Returns whether `item` is an array with `id` and `environment` properties already attached.
- */
 export const isEnvArray = (item: any): item is EnvArray => {
   return (
     Array.isArray(item) &&
@@ -137,9 +86,6 @@ export const isStreamFn = (item: any, result?: any): result is [any, () => any] 
 /**
  * Adds the properties `id` and `environment` to the given array, and adds the array to the
  * current environment's heap. Adds the array to the heap of `envOverride` instead if it's defined.
- *
- * @param context the context used to provide the current environment and new unique id
- * @param array the array to attach properties to, and for addition to the heap
  */
 export const handleArrayCreation = (
   context: Context,
@@ -147,12 +93,10 @@ export const handleArrayCreation = (
   envOverride?: Environment,
 ): void => {
   const environment = envOverride ?? currentEnvironment(context);
-  // Both id and environment are non-enumerable so iterating
-  // through the array will not return these values
+  // Non-enumerable, so iterating the array does not return them.
   Object.defineProperties(array, {
     id: { value: uniqueId(context) },
-    // Make environment writable as there are cases on the frontend where
-    // environments of objects need to be modified
+    // Writable because the frontend modifies the environments of objects.
     environment: { value: environment, writable: true },
   });
   environment.heap.add(array as EnvArray);
@@ -163,9 +107,6 @@ export const handleArrayCreation = (
  * Statements must be pushed in reverse order, and each statement is separated by a pop
  * instruction so that only the result of the last statement remains on stash.
  * Value producing statements have an extra pop instruction.
- *
- * @param seq Array of statements.
- * @returns Array of commands to be pushed into control.
  */
 export const handleSequence = (seq: es.Program['body']): ControlItem[] => {
   const result: ControlItem[] = [];
@@ -173,7 +114,6 @@ export const handleSequence = (seq: es.Program['body']): ControlItem[] => {
   for (const command of seq) {
     if (!isImportDeclaration(command)) {
       if (valueProducing(command)) {
-        // Value producing statements have an extra pop instruction
         if (valueProduced) {
           result.push(instr.popInstr(command));
         } else {
@@ -183,14 +123,9 @@ export const handleSequence = (seq: es.Program['body']): ControlItem[] => {
       result.push(command);
     }
   }
-  // Push statements in reverse order
   return result.reverse();
 };
 
-/**
- * This function is used for ConditionalExpressions and IfStatements, to create the sequence
- * of control items to be added.
- */
 export const reduceConditional = (
   node: es.IfStatement | es.ConditionalExpression,
 ): ControlItem[] => {
@@ -198,12 +133,8 @@ export const reduceConditional = (
 };
 
 /**
- * To determine if a control item is value producing. JavaScript distinguishes value producing
- * statements and non-value producing statements.
- * Refer to https://sourceacademy.nus.edu.sg/sicpjs/4.1.2 exercise 4.8.
- *
- * @param command Control item to determine if it is value producing.
- * @returns true if it is value producing, false otherwise.
+ * Whether a control item is value producing. JavaScript distinguishes value producing from non-value producing
+ * statements; see https://sourceacademy.nus.edu.sg/sicpjs/4.1.2 exercise 4.8.
  */
 export const valueProducing = (command: Node): boolean => {
   const type = command.type;
@@ -218,7 +149,7 @@ export const valueProducing = (command: Node): boolean => {
 };
 
 /**
- * To determine if a control item changes the environment.
+ * Whether a control item changes the environment.
  * There is a change in the environment when
  *  1. pushEnvironment() is called when creating a new frame, if there are variable declarations.
  *     Called in Program, BlockStatement, and Application instructions.
@@ -226,9 +157,6 @@ export const valueProducing = (command: Node): boolean => {
  *     Called in Assignment and Array Assignment instructions.
  *  3. a new object is created.
  *     Called in ExpressionStatement that contains an ArrowFunctionExpression, or an ArrowFunctionExpression
- *
- * @param command Control item to check against.
- * @returns true if it changes the environment, false otherwise.
  */
 export const envChanging = (command: ControlItem): boolean => {
   if (isNode(command)) {
@@ -249,21 +177,15 @@ export const envChanging = (command: ControlItem): boolean => {
       (type === InstrType.APPLICATION && (command as AppInstr).numOfArgs > 0)
     );
   } else {
-    // TODO(#2130) deal with scheme control items
-    // for now, as per the CSE machine paper,
-    // we decide to ignore environment optimizations
-    // for scheme control items :P
+    // TODO(#2130) deal with scheme control items. As per the CSE machine paper, environment optimizations are ignored
+    // for them.
     return true;
   }
 };
 
 // TODO(#2130): This type guard does not seem to be doing what it thinks its doing
 /**
- * To determine if the function is simple.
- * Simple functions contain a single return statement.
- *
- * @param node The function to check against.
- * @returns true if the function is simple, false otherwise.
+ * Whether the function is simple, i.e. contains a single return statement.
  */
 export const isSimpleFunction = (node: any) => {
   if (node.body.type !== 'BlockStatement' && node.body.type !== 'StatementSequence') {
@@ -376,7 +298,6 @@ function declareVariables(
   node: es.VariableDeclaration,
   environment: Environment,
 ) {
-  // Retrieve declaration type from node
   const constant = node.kind === 'const';
   for (const id of extractDeclarations(node)) {
     declareIdentifier(context, id.name, node, environment, constant);
@@ -394,7 +315,6 @@ export function declareFunctionsAndVariables(
         declareVariables(context, statement, environment);
         break;
       case 'FunctionDeclaration':
-        // FunctionDeclaration is always of type constant
         declareIdentifier(context, statement.id.name, statement, environment, true);
         break;
     }
@@ -494,7 +414,6 @@ export const checkNumberOfArguments = (
   exp: es.CallExpression,
 ) => {
   if (callee instanceof Closure) {
-    // User-defined or Pre-defined functions
     const params = callee.node.params;
     const hasRest = params[params.length - 1]?.type === 'RestElement';
     const minArgs = params.filter(
@@ -518,10 +437,7 @@ export const checkNumberOfArguments = (
 };
 
 /**
- * This function can be used to check for a stack overflow.
- * The current limit is set to be a control size of 1.0 x 10^5, if the control
- * flows beyond this limit an error is thrown.
- * This corresponds to about 10mb of space according to tests ran.
+ * Throws when the control grows beyond 1.0 x 10^5 items, about 10mb of space by measurement.
  */
 export const checkStackOverFlow = (context: Context, control: Control) => {
   if (control.size() > 100000) {
@@ -545,11 +461,6 @@ export const checkStackOverFlow = (context: Context, control: Control) => {
   }
 };
 
-/**
- * Checks whether an `if` statement returns in every possible branch.
- * @param body The `if` statement to be checked
- * @return `true` if every branch has a return statement, else `false`.
- */
 export const hasReturnStatementIf = (statement: es.IfStatement): boolean => {
   let hasReturn = true;
   // Parser enforces that if/else have braces (block statement)
@@ -564,11 +475,6 @@ export const hasReturnStatementIf = (statement: es.IfStatement): boolean => {
   return hasReturn;
 };
 
-/**
- * Checks whether a block returns in every possible branch.
- * @param body The block to be checked
- * @return `true` if every branch has a return statement, else `false`.
- */
 export const hasReturnStatement = (block: es.BlockStatement | StatementSequence): boolean => {
   let hasReturn = false;
   for (const statement of block.body) {
@@ -601,39 +507,21 @@ function nodeVisitor(node: Node, type: Node['type']): boolean {
   }
 }
 
-/**
- * Checks whether a block OR any of its child blocks has a `break` statement.
- * @param body The block to be checked
- * @return `true` if there is a `break` statement, else `false`.
- */
 export const hasBreakStatement = (block: es.BlockStatement | StatementSequence): boolean => {
   return nodeVisitor(block, 'BreakStatement');
 };
 
-/**
- * Checks whether a block OR any of its child blocks has a `continue` statement.
- * @param body The block to be checked
- * @return `true` if there is a `continue` statement, else `false`.
- */
 export const hasContinueStatement = (block: es.BlockStatement | StatementSequence): boolean => {
   return nodeVisitor(block, 'ContinueStatement');
 };
 
-/**
- * Utility type for getting all the keys of a ControlItem that have values
- * that are assignable to Nodes
- */
 type GetNodeKeys<T extends ControlItem> = {
   [K in keyof T as T[K] extends Node | null | undefined ? K : never]: K;
 };
-/**
- * Extracts all the keys of a ControlItem that have values that are assignable to Nodes
- * as a union
- */
 type KeysOfNodeProperties<T extends ControlItem> = GetNodeKeys<T>[keyof GetNodeKeys<T>];
 
 /**
- * To provide a specification on how to calculate whether a ControlItem is env dependent or not:
+ * How to calculate whether a ControlItem is env dependent:
  * - If a boolean is provided, that value is used directly
  * - If a string is provided, it is treated as the name of a property. `isEnvDependent` is then called on the value of that property.
  * - If an array of strings is provided, all values are treated as names of properties and `isEnvDependent` is called on all
@@ -678,7 +566,6 @@ const envCalculators: EnvCalculators = {
   VariableDeclaration: true,
   WhileStatement: ['body', 'test'],
 
-  //Instruction
   [InstrType.APPLICATION]: true,
   [InstrType.ARRAY_ACCESS]: false,
   [InstrType.ARRAY_ASSIGNMENT]: false,
@@ -703,7 +590,7 @@ const envCalculators: EnvCalculators = {
  * The item is also considered environment dependent if its evaluation introduces
  * environment dependent items
  * @param item The control item to be checked
- * @return `true` if the item is environment depedent, else `false`.
+ * @return `true` if the item is environment dependent, else `false`.
  */
 
 export function isEnvDependent(item: ControlItem | null | undefined): boolean {
@@ -711,7 +598,6 @@ export function isEnvDependent(item: ControlItem | null | undefined): boolean {
     return false;
   }
 
-  // If result is already calculated, return it
   if (item.isEnvDependent !== undefined) {
     return item.isEnvDependent;
   }
