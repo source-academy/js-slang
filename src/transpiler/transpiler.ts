@@ -1,8 +1,3 @@
-/**
- * This whole transpiler includes many many many many hacks to get stuff working.
- * Order in which certain functions are called matter as well.
- * There should be an explanation on it coming up soon.
- */
 import { generate } from 'astring';
 import type es from 'estree';
 import cloneDeep from 'lodash/cloneDeep';
@@ -50,11 +45,10 @@ export function transformImportDeclarations(
 }
 
 /**
- * True iff `program` imports at least one module — the signal `transpile` uses to decide whether
- * this chunk needs dual (async) compilation. A chunk containing no imports of its own can still
- * *reach* a previously-imported module binding (declared by an earlier REPL chunk); that case is
- * the caller's responsibility — see `SourceEvaluator`'s `hasEverLoadedAModule` — not this function's,
- * which only ever looks at `program`'s own body.
+ * True iff `program` imports at least one module: the signal `transpile` uses to decide whether this chunk needs dual
+ * (async) compilation. A chunk with no imports of its own can still reach a module binding imported by an earlier
+ * REPL chunk; the caller handles that case (see `SourceEvaluator`'s `hasEverLoadedAModule`), as this function only
+ * looks at `program`'s own body.
  */
 export function hasImports(program: es.Program): boolean {
   return program.body.some(node => node.type === 'ImportDeclaration');
@@ -165,7 +159,7 @@ function wrapArrowFunctionsToAllowNormalCallsAndNiceToString(
       const hasRestElement = node.params[node.params.length - 1]?.type === 'RestElement';
       const optionalParams = node.params.filter(x => x.type === 'AssignmentPattern');
 
-      // If it's undefined then we're dealing with a thunk
+      // Undefined means a thunk.
       if (functionsToStringMap.get(node)! !== undefined) {
         create.mutateToCallExpression(node, globalIds.wrap, [
           { ...node },
@@ -180,15 +174,13 @@ function wrapArrowFunctionsToAllowNormalCallsAndNiceToString(
 }
 
 /**
- * Marks every arrow function in the program `async`, in dual/async mode only. Every Source function
- * value is, by the time this runs, an `ArrowFunctionExpression` — `transformFunctionDeclarationsToArrowFunctions`
- * has already turned every `function` declaration into one — so this single pass covers both original
- * arrows and converted declarations uniformly.
+ * Marks every arrow function in the program `async`, in dual/async mode only. By now every function value is an
+ * `ArrowFunctionExpression` (`transformFunctionDeclarationsToArrowFunctions` converted the declarations), so one pass
+ * covers both.
  *
- * `async` is required for a function's own body to legally contain the `await` calls
- * `transformCallExpressionsToCheckIfFunction` is about to insert. Must run before
- * `wrapArrowFunctionsToAllowNormalCallsAndNiceToString`, whose `{ ...node }` shallow copy needs
- * `.async` already set to carry it into the copy that becomes the function's real body.
+ * `async` is required for a function's body to contain the `await` calls `transformCallExpressionsToCheckIfFunction`
+ * inserts. Must run before `wrapArrowFunctionsToAllowNormalCallsAndNiceToString`, whose `{ ...node }` shallow copy
+ * needs `.async` already set.
  */
 function markArrowFunctionsAsync(program: es.Program) {
   simple(program, {
@@ -265,16 +257,12 @@ function transformReturnStatementsToAllowProperTailCalls(program: es.Program) {
 }
 
 /**
- * Wraps every call in the program through {@link callIfFuncAndRightArgs} (or, in async/dual mode,
- * its twin — see transpiler.ts's module doc) for argument checking and the proper-tail-call
+ * Wraps every call in the program through {@link callIfFuncAndRightArgs} for argument checking and the proper-tail-call
  * trampoline.
  *
- * `isAsync` is the only difference from the non-module path: the callee changes from
- * `callIfFuncAndRightArgs` to `callIfFuncAndRightArgsAsync`, and the resulting call is wrapped in an
- * `await` (`mutateToAwaitCallExpression` rather than `mutateToCallExpression`) — needed because the
- * callee might now be a Conductor module closure, which crosses the boundary as an
- * `ExternCallable`, i.e. always Promise-returning by protocol regardless of whether any *particular*
- * call actually suspends.
+ * With `isAsync` the callee is `callIfFuncAndRightArgsAsync` and the call is wrapped in an `await`
+ * (`mutateToAwaitCallExpression`): the callee may be a Conductor module closure, which crosses the boundary as an
+ * `ExternCallable` and so always returns a Promise, whether or not that call actually suspends.
  */
 function transformCallExpressionsToCheckIfFunction(
   program: es.Program,
@@ -288,10 +276,8 @@ function transformCallExpressionsToCheckIfFunction(
       const args = node.arguments;
       const callee = node.callee as es.Expression;
 
-      // `node.arguments`'s declared type (`(Expression | SpreadElement)[]`) is wider than
-      // `mutateTo*CallExpression`'s (`Expression[]`) — Source's own grammar never puts a spread
-      // element in call-argument position, matching the assumption `mutateToCallExpression`'s other
-      // existing callers already make.
+      // `node.arguments` is typed `(Expression | SpreadElement)[]`, wider than `mutateTo*CallExpression`'s
+      // `Expression[]`, but Source's grammar never puts a spread element in call-argument position.
       const wrappedArgs = [
         callee,
         create.literal(line),
@@ -356,8 +342,7 @@ function transformUnaryAndBinaryOperationsToFunctionCalls(
       create.mutateToCallExpression(node, globalIds.binaryOp, [
         create.literal(operator),
         create.literal(chapter),
-        // `left` is `Expression | PrivateIdentifier`; private-in expressions are
-        // not valid in Source, so the operand is always an Expression.
+        // `left` is `Expression | PrivateIdentifier`; private-in is not valid in Source.
         left as es.Expression,
         right,
         create.literal(line),
@@ -448,32 +433,22 @@ function getDeclarationsToAccessTranspilerInternals(
 export type TranspiledResult = { transpiled: string; sourceMapJson?: RawSourceMap };
 
 /**
- * Dual/async mode cannot rely on `eval()`'s own completion-value tracking — the mechanism the sync
- * path uses to report "the value of the program" for free, with no code of its own: `eval` reports
- * the value of the last statement it actually executed, propagating through `if`/`for`/`while`
- * exactly as the ECMAScript spec's Completion Records do. Async mode instead runs the program inside
- * an `async` IIFE (see `transpileToSource`'s use of this function), whose own completion — an
- * ordinary function return — is *not* eval's implicit one, so there is nothing to fall back on.
+ * Dual/async mode cannot rely on `eval()`'s completion-value tracking, which the sync path uses to get the value of the
+ * program: the program runs inside an `async` IIFE (see `transpileToSource`), whose completion is an ordinary function
+ * return. This reproduces eval's propagation by hand for the statement shapes Source allows in a final position:
+ * `ExpressionStatement` assigns into `resultId`, and `IfStatement`, `ForStatement` and `WhileStatement` each reset
+ * `resultId` to `undefined` immediately before themselves, then recurse into the branch or body that runs (Source
+ * requires braces on `if`, so a branch is always a `BlockStatement`).
  *
- * This reproduces that same propagation by hand, for exactly the statement shapes Source's grammar
- * allows at a position that can be "last": `ExpressionStatement` (the common case — assign into
- * `resultId`) and three constructs that all share one rule — `IfStatement`, `ForStatement` and
- * `WhileStatement` each reset to `undefined` *immediately before themselves*, then recurse into
- * whichever branch/body actually runs (Source requires braces on `if`, so a branch is always a
- * `BlockStatement`). Resetting first, rather than merely leaving `resultId` untouched, is what makes
- * a branch/body whose own last statement is itself empty-completion (a bare declaration) correctly
- * report `undefined` instead of silently carrying forward whatever ran *before* the construct — per
- * spec, `if (true) { let y = 10; }`'s own completion is `undefined`, not "whatever came before the
- * `if`", even though a bare `let y = 10;` in isolation (no `if` around it) *does* carry the previous
- * value through. A loop's reset also naturally reproduces "last iteration's last value", since the
- * same rewritten body statements run — and keep assigning into the same `resultId` — on every pass.
- * Every other statement type (`VariableDeclaration`, `FunctionDeclaration`, an import) has an empty
- * completion in spec terms and is never itself reset, which is what lets it correctly carry the
- * previous statement's value through when it is the LAST statement in a plain list.
+ * The reset is needed because, per spec, `if (true) { let y = 10; }` completes with `undefined`, not with whatever ran
+ * before the `if`, while a bare `let y = 10;` outside any `if` does carry the previous value. A loop's reset also gives
+ * "last iteration's last value", since the rewritten body keeps assigning into the same `resultId`. Every other
+ * statement type (`VariableDeclaration`, `FunctionDeclaration`, an import) has an empty completion, is never reset, and
+ * so carries the previous value through when it is last in a plain list.
  *
- * Verified against plain `eval()` on every construct Source's grammar can put in program-final
- * position, including the two cases naive reasoning gets wrong (see this file's test suite): a
- * zero-iteration loop, and a taken `if` branch that ends in a bare declaration.
+ * Checked against plain `eval()` on every construct Source allows in final position, including the two cases naive
+ * reasoning gets wrong (see the test suite): a zero-iteration loop, and a taken `if` branch ending in a bare
+ * declaration.
  */
 export function transformStatementsToTrackCompletionValue(
   statements: es.Statement[],
@@ -496,12 +471,7 @@ export function transformStatementsToTrackCompletionValue(
       case 'ExpressionStatement':
         return assignResult(stmt.expression);
       case 'IfStatement':
-        // Resetting to `undefined` before the statement — not merely leaving `resultId`
-        // untouched — matters when the taken branch's own completion is itself empty (e.g. it
-        // ends in a bare declaration): per spec, `IfStatement`'s completion in that case is
-        // `undefined`, dropping whatever value was running *before* the `if`, not carrying it
-        // through. Exactly the same rule `ForStatement`/`WhileStatement` need below, and for the
-        // same reason.
+        // Reset first, not merely leave `resultId` alone: see this function's doc comment for why.
         return create.blockStatement([
           resetResult(),
           {
@@ -552,12 +522,10 @@ function transpileToSource(
   transformPropertyAssignment(program, globalIds);
   transformPropertyAccess(program, globalIds);
   checkForUndefinedVariables(program, context, globalIds, skipUndefined);
-  // checkProgramForUndefinedVariables(program, context, skipUndefined)
   transformFunctionDeclarationsToArrowFunctions(program, functionsToStringMap);
   if (isAsync) {
-    // Every user function must be able to contain the `await` calls just inserted above — must run
-    // before wrapArrowFunctionsToAllowNormalCallsAndNiceToString, whose shallow copy of each arrow
-    // needs `.async` already set to carry it into the function that actually executes.
+    // Every user function must be able to contain the `await` calls inserted above, and must be marked before
+    // wrapArrowFunctionsToAllowNormalCallsAndNiceToString shallow-copies each arrow.
     markArrowFunctionsAsync(program);
   }
   wrapArrowFunctionsToAllowNormalCallsAndNiceToString(
@@ -574,36 +542,23 @@ function transpileToSource(
 
   program.body = (importNodes as es.Program['body']).concat(otherNodes);
 
-  // Must run on the still-flat statement list, exactly as in sync mode: this seeds cross-chunk
-  // "was this name already declared" tracking, which async mode still populates even though (see
-  // the module design doc, source-academy/js-slang#2081) a name an async-mode chunk itself declares
-  // does not actually survive into a *later* chunk the way a sync-mode chunk's does — a known,
-  // documented gap, not something to silently paper over by skipping this call.
+  // Must run on the still-flat statement list, as in sync mode: it seeds the tracking of names already declared by
+  // earlier chunks. Async mode still populates it even though a name an async-mode chunk itself declares does not
+  // survive into a later chunk (a known gap; see the module design doc), so do not skip this call.
   getGloballyDeclaredIdentifiers(program).forEach(id =>
     context.nativeStorage.previousProgramsIdentifiers.add(id),
   );
 
-  // In async mode, the import bindings stay OUTSIDE the completion-value IIFE below, unlike the
-  // rest of the chunk's own code. An import binding is a plain property read
-  // (`native.loadedModules.foo.bar`) that never needs `await` — the module it names was already
-  // loaded, as a separate step, before this chunk was ever transpiled — so there is no reason to
-  // trap it inside the IIFE's own function scope, which a *later* chunk's separate `eval()` call
-  // cannot see into (see the class doc on SourceEvaluator's `hasEverLoadedAModule`). Keeping it in
-  // the same outer, eval-chainable scope sync mode already relies on is what lets a later chunk with
-  // no import of its own still use a name an earlier chunk imported.
+  // In async mode the import bindings stay outside the completion-value IIFE below. An import binding is a plain
+  // property read (`native.loadedModules.foo.bar`) that needs no `await`, since its module was loaded before this chunk
+  // was transpiled, and a later chunk's separate `eval()` cannot see into the IIFE's function scope (see
+  // `SourceEvaluator`'s `hasEverLoadedAModule`). Keeping them in the outer, eval-chainable scope that sync mode uses
+  // lets a later chunk with no import of its own still use an earlier chunk's import.
   //
-  // The prelude gets the exact same "don't trap it inside the IIFE" treatment as import bindings,
-  // for the same reason: `map`, `filter`, `accumulate`, ... are declared at the prelude's own top
-  // level, and a later chunk's separate `eval()` call must still be able to see them, exactly like
-  // any other prelude-declared name always could in sync mode. The prelude never actually needs the
-  // IIFE for its own sake — every one of its top-level statements is a plain function declaration,
-  // never a call needing `await` at the top level; only calls made from *inside* those functions'
-  // own bodies do, and marking those functions `async` (above) already makes `await` legal there
-  // regardless of whether the enclosing top-level code is wrapped in an IIFE or not. Wrapping it
-  // anyway would silently break every later chunk's ability to call `map`/`filter`/... at all — this
-  // is exactly the "own code declared inside the IIFE is invisible to a later eval()" limitation the
-  // class doc on `SourceEvaluator` accepts for a *user* chunk's own declarations, but the prelude,
-  // unlike a user chunk, is not allowed to have that limitation.
+  // The prelude is treated the same way. Its top-level statements are plain function declarations that never need
+  // `await` at the top level (only calls inside the function bodies do, and marking those functions `async` makes that
+  // legal), while wrapping it would make `map`, `filter`, ... invisible to every later chunk. A user chunk's own
+  // declarations accept that limitation; the prelude's cannot.
   const otherStatements = otherNodes as es.Statement[];
   const lastStatements =
     isAsync && !isPrelude
@@ -630,20 +585,14 @@ function transpileToSource(
 }
 
 /**
- * Wraps a dual-mode chunk's own non-import statements in `(async () => { ...; return __result__;
- * })()` — an immediately-invoked async arrow, the only way for this chunk's `await` calls to be
- * syntactically legal (see this file's module doc on why `eval()`'s own completion-value tracking
- * cannot be reused here, and `transformStatementsToTrackCompletionValue`'s doc for how the returned
- * value is computed instead). Import bindings are deliberately NOT passed to this function —
- * `transpileToSource` keeps them outside it, in the same outer scope sync mode already uses, since
- * they're plain property reads that never need `await` (see `SourceEvaluator`'s own class doc on
- * why that specifically is what lets a later chunk still reach an earlier one's import).
+ * Wraps a dual-mode chunk's own non-import statements in `(async () => { ...; return __result__; })()`, the only way
+ * for the chunk's `await` calls to be legal (see `transformStatementsToTrackCompletionValue` for how the returned value
+ * is computed). Import bindings are deliberately not passed to this function: `transpileToSource` keeps them outside it,
+ * in the outer scope that sync mode uses (see `SourceEvaluator`'s `hasEverLoadedAModule`).
  *
- * The evaluated program's own value is exactly the value of the ONE resulting ExpressionStatement —
- * a call to this IIFE — so `eval()`/`nativeStorage.evaller`'s completion-value tracking (unmodified,
- * still relied on one level up — see `evallerReplacer`) reports it correctly with no further work:
- * calling an async function always synchronously returns a Promise, and that Promise *is* the
- * completion value the sync machinery reports, for `sourceRunner.ts`'s transpiler runner to await.
+ * The program's value is then the value of the one resulting ExpressionStatement, a call to this IIFE, which the
+ * unmodified `eval()`/`nativeStorage.evaller` completion-value tracking (see `evallerReplacer`) reports correctly:
+ * calling an async function synchronously returns a Promise, which `sourceRunner.ts`'s transpiler runner awaits.
  */
 function buildAsyncCompletionValueIIFE(
   statements: es.Statement[],
@@ -713,11 +662,9 @@ function transpileToFullJS(
 }
 
 /**
- * `isAsync` selects dual/async-mode compilation (see this file's module doc): every call in the
- * program routes through `await callIfFuncAndRightArgsAsync` instead of the plain trampoline, and
- * the whole chunk runs inside an async IIFE. Ignored for `Chapter.FULL_JS`
- * (`transpileToFullJS`) — modules under that path are out of scope for now (see
- * source-academy/js-slang#2081).
+ * `isAsync` selects dual/async-mode compilation: every call routes through `await callIfFuncAndRightArgsAsync` instead
+ * of the plain trampoline, and the whole chunk runs inside an async IIFE. Ignored for `Chapter.FULL_JS`
+ * (`transpileToFullJS`), where modules are out of scope for now.
  */
 export function transpile(
   program: es.Program,
