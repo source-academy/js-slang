@@ -8,5 +8,5 @@
       "allowedVersions": "<25"
     }
   ],
-  "enabledManagers": ["npm"]
+  "enabledManagers": ["npm", "github-actions"]
 }
