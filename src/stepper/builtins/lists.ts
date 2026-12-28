@@ -10,7 +10,6 @@ import { StepperFunctionApplication } from '../nodes/Expression/FunctionApplicat
 import { StepperIdentifier } from '../nodes/Expression/Identifier';
 import { StepperLiteral } from '../nodes/Expression/Literal';
 
-/** The application to `args` of the arrow function that `source` consists of. */
 function applyLambda(source: string, args: StepperExpression[]): StepperFunctionApplication {
   // acorn's node types are not estree's, though the nodes are the same.
   const program = parse(source, { ecmaVersion: 10 }) as Program;
@@ -27,7 +26,7 @@ function applyLambda(source: string, args: StepperExpression[]): StepperFunction
   );
 }
 
-/** The head or the tail of `value`, which the program may have got wrong and not be a pair. */
+// The argument comes from the student's program, so it need not be a pair.
 function pairElement(value: StepperExpression, index: 0 | 1, funcName: string): StepperExpression {
   if (value.type !== 'ArrayExpression' || value.elements.length !== 2) {
     const actual = value.type === 'Literal' ? value.value : value;
