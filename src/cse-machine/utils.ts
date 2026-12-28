@@ -37,6 +37,10 @@ export const isNode = (command: ControlItem): command is Node => {
   return 'type' in command;
 };
 
+export const isAppInstr = (command: ControlItem): command is AppInstr => {
+  return isInstr(command) && command.instrType === InstrType.APPLICATION;
+};
+
 export const isReturnStatement = (node: Node): node is es.ReturnStatement => {
   return node.type === 'ReturnStatement';
 };
@@ -187,13 +191,13 @@ export const envChanging = (command: ControlItem): boolean => {
 /**
  * Whether the function is simple, i.e. contains a single return statement.
  */
-export const isSimpleFunction = (node: any) => {
-  if (node.body.type !== 'BlockStatement' && node.body.type !== 'StatementSequence') {
-    return true;
-  } else {
-    const block = node.body;
-    return block.body.length === 1 && block.body[0].type === 'ReturnStatement';
-  }
+export const getSoleReturnStatement = ({
+  body,
+}: es.ArrowFunctionExpression): es.ReturnStatement | undefined => {
+  // A closure's body is always a block or a sequence of statements.
+  if (!isBlockStatement(body) && !isStatementSequence(body)) return undefined;
+  const [first] = body.body;
+  return body.body.length === 1 && first.type === 'ReturnStatement' ? first : undefined;
 };
 
 /**
@@ -507,11 +511,11 @@ function nodeVisitor(node: Node, type: Node['type']): boolean {
   }
 }
 
-export const hasBreakStatement = (block: es.BlockStatement | StatementSequence): boolean => {
+export const hasBreakStatement = (block: es.Statement | StatementSequence): boolean => {
   return nodeVisitor(block, 'BreakStatement');
 };
 
-export const hasContinueStatement = (block: es.BlockStatement | StatementSequence): boolean => {
+export const hasContinueStatement = (block: es.Statement | StatementSequence): boolean => {
   return nodeVisitor(block, 'ContinueStatement');
 };
 
