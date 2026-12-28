@@ -114,7 +114,7 @@ export const expressionStatement = (expression: es.Expression): es.ExpressionSta
 });
 
 export const blockArrowFunction = (
-  params: es.Identifier[],
+  params: es.Pattern[],
   body: es.Statement[] | es.BlockStatement | es.Expression,
   loc?: es.SourceLocation | null,
 ): es.ArrowFunctionExpression => ({

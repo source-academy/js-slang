@@ -19,6 +19,7 @@ import type {
   StatementSequence,
   Value,
 } from '../types';
+import assert from '../utils/assert';
 import * as ast from '../utils/ast/astCreator';
 import {
   filterImportDeclarations,
@@ -38,14 +39,7 @@ import { checkProgramForUndefinedVariables } from '../validator/validator';
 import Closure from './closure';
 import * as instr from './instrCreator';
 import { Stack } from './stack';
-import {
-  type AppInstr,
-  CSEBreak,
-  type ControlItem,
-  CseError,
-  InstrType,
-  type InstrTypeToInstr,
-} from './types';
+import { CSEBreak, type ControlItem, CseError, InstrType, type InstrTypeToInstr } from './types';
 import {
   checkNumberOfArguments,
   checkStackOverFlow,
@@ -57,18 +51,19 @@ import {
   declareIdentifier,
   defineVariable,
   envChanging,
+  getSoleReturnStatement,
   getVariable,
   handleArrayCreation,
   handleRuntimeError,
   handleSequence,
   hasBreakStatement,
   hasContinueStatement,
+  isAppInstr,
   isBlockStatement,
   isEnvArray,
   isEnvDependent,
   isInstr,
   isNode,
-  isSimpleFunction,
   isStreamFn,
   popEnvironment,
   pushEnvironment,
@@ -327,7 +322,7 @@ export function* generateCSEMachineStateStream(
       context.pendingStreamFnStack[context.pendingStreamFnStack.length - 1]?.[1];
 
     if (
-      Array.isArray(evalResult) &&
+      isEnvArray(evalResult) &&
       evalResult.length === 2 &&
       mostRecentControlHeight !== undefined &&
       control.size() === mostRecentControlHeight
@@ -337,7 +332,7 @@ export function* generateCSEMachineStateStream(
         if (!context.streamLineage.get(mostRecentNullaryFnId)) {
           context.streamLineage.set(mostRecentNullaryFnId, []);
         }
-        context.streamLineage.get(mostRecentNullaryFnId)?.push((evalResult as any).id);
+        context.streamLineage.get(mostRecentNullaryFnId)?.push(evalResult.id);
       }
     }
 
@@ -481,7 +476,7 @@ const cmdEvaluators: CommandEvaluators = {
         ),
       );
     } else {
-      if (hasBreakStatement(command.body as es.BlockStatement)) {
+      if (hasBreakStatement(command.body)) {
         control.push(instr.breakMarkerInstr(command));
       }
       control.push(instr.forInstr(init, test, update, command.body, command));
@@ -493,11 +488,7 @@ const cmdEvaluators: CommandEvaluators = {
   },
 
   FunctionDeclaration({ command, control }) {
-    const lambdaExpression = ast.blockArrowFunction(
-      command.params as es.Identifier[],
-      command.body,
-      command.loc,
-    );
+    const lambdaExpression = ast.blockArrowFunction(command.params, command.body, command.loc);
     const lambdaDeclaration = ast.constantDeclaration(
       command.id!.name,
       lambdaExpression,
@@ -539,6 +530,7 @@ const cmdEvaluators: CommandEvaluators = {
     if (command.body.length === 1) {
       control.push(...handleSequence(command.body));
     } else {
+      // Imports are kept in the sequence, where evaluating them does nothing.
       const seq = ast.statementSequence(command.body as es.Statement[], command.loc);
       control.push(seq);
     }
@@ -574,7 +566,7 @@ const cmdEvaluators: CommandEvaluators = {
   },
 
   WhileStatement({ command, control }) {
-    if (hasBreakStatement(command.body as es.BlockStatement)) {
+    if (hasBreakStatement(command.body)) {
       control.push(instr.breakMarkerInstr(command));
     }
     control.push(instr.whileInstr(command.test, command.body, command));
@@ -586,6 +578,7 @@ const cmdEvaluators: CommandEvaluators = {
    * Expressions
    */
   ArrayExpression({ command, control }) {
+    // The parser rejects arrays with holes.
     const elems = command.elements as ContiguousArrayElements;
     const len = elems.length;
 
@@ -664,9 +657,8 @@ const cmdEvaluators: CommandEvaluators = {
   },
 
   SpreadElement({ command, control }) {
-    const arr = command.argument as es.ArrayExpression;
-    control.push(instr.spreadInstr(arr));
-    control.push(arr);
+    control.push(instr.spreadInstr(command.argument));
+    control.push(command.argument);
   },
 
   UnaryExpression({ command, control }) {
@@ -723,10 +715,8 @@ const cmdEvaluators: CommandEvaluators = {
         ]);
       }
 
-      if (isSimpleFunction(func.node)) {
-        // Closures convert ArrowExpressionStatements to BlockStatements
-        const block = func.node.body as es.BlockStatement;
-        const returnStatement = block.body[0] as es.ReturnStatement;
+      const returnStatement = getSoleReturnStatement(func.node);
+      if (returnStatement) {
         control.push(returnStatement.argument ?? ast.identifier('undefined', returnStatement.loc));
       } else {
         if (control.peek()) {
@@ -857,7 +847,8 @@ const cmdEvaluators: CommandEvaluators = {
   },
 
   [InstrType.BREAK]({ command, control }) {
-    const next = control.pop() as ControlItem;
+    const next = control.pop();
+    assert(next !== undefined, 'There is no loop to leave');
     if (isInstr(next) && next.instrType === InstrType.BREAK_MARKER) {
     } else if (isInstr(next) && next.instrType === InstrType.ENVIRONMENT) {
       control.push(command);
@@ -870,7 +861,8 @@ const cmdEvaluators: CommandEvaluators = {
   [InstrType.BREAK_MARKER]() {},
 
   [InstrType.CONTINUE]({ command, control }) {
-    const next = control.pop() as ControlItem;
+    const next = control.pop();
+    assert(next !== undefined, 'There is no loop to leave');
     if (isInstr(next) && next.instrType === InstrType.CONTINUE_MARKER) {
     } else if (isInstr(next) && next.instrType === InstrType.ENVIRONMENT) {
       control.push(command);
@@ -902,7 +894,7 @@ const cmdEvaluators: CommandEvaluators = {
       control.push(command.test);
       control.push(instr.popInstr(command.srcNode)); // Pop value from update
       control.push(command.update);
-      if (hasContinueStatement(command.body as es.BlockStatement)) {
+      if (hasContinueStatement(command.body)) {
         control.push(instr.contMarkerInstr(command.srcNode));
       }
       if (!valueProducing(command.body)) {
@@ -941,8 +933,9 @@ const cmdEvaluators: CommandEvaluators = {
     const size = control.size();
     for (let i = size - 1; i >= 0; i--) {
       // At least one call instr is above: spread is not allowed inside arrays.
-      if ((cont[i] as AppInstr).instrType === InstrType.APPLICATION) {
-        (cont[i] as AppInstr).numOfArgs += array.length - 1;
+      const item = cont[i];
+      if (isAppInstr(item)) {
+        item.numOfArgs += array.length - 1;
         break; // only the nearest call instruction above
       }
     }
@@ -970,7 +963,7 @@ const cmdEvaluators: CommandEvaluators = {
     if (test) {
       control.push(command);
       control.push(command.test);
-      if (hasContinueStatement(command.body as es.BlockStatement)) {
+      if (hasContinueStatement(command.body)) {
         control.push(instr.contMarkerInstr(command.srcNode));
       }
       if (!valueProducing(command.body)) {
