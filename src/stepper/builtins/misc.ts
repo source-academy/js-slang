@@ -8,10 +8,7 @@ import { InvalidParameterTypeError } from '../../errors/rttcErrors';
 import { listBuiltinFunctions } from './lists';
 import { isBuiltinFunction } from '.';
 
-/**
- * The value of an argument, for checking its type: a function or a pair is represented by some
- * function or array.
- */
+// Only good for checking types: a function or a pair is represented by some function or array.
 function valueOf(node: StepperExpression): unknown {
   // The result of a function that returns nothing is a literal, and `undefined` in the program is
   // a name, as the builtin functions are.
@@ -20,7 +17,6 @@ function valueOf(node: StepperExpression): unknown {
   return getStepperNodeValue(node);
 }
 
-/** An argument as text: a string is itself, without quotes. */
 function textOf(node: StepperExpression): string {
   return node.type === 'Literal' ? String(node.value) : node.toReplString();
 }
