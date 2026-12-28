@@ -441,7 +441,7 @@ const createContext = <T>(
         externalBuiltIns,
       ),
       chapter,
-    } as Context;
+    };
   }
 
   const context = createEmptyContext(chapter, languageOptions, externalSymbols, externalContext);

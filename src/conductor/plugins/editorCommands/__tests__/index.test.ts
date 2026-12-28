@@ -29,13 +29,26 @@ class TestChannel<T> implements IChannel<T> {
 
 class TestWeb extends EditorCommandsWebPlugin {}
 
+function unused(): never {
+  throw new Error('The editor commands plugins do not use the conduit');
+}
+
+const conduit: IConduit = {
+  ready: Promise.resolve(),
+  state: 'ready',
+  onConnectionError: unused,
+  registerPlugin: unused,
+  unregisterPlugin: unused,
+  lookupPlugin: unused,
+  terminate: unused,
+};
+
 /** The plugin of the language, and the web plugin of the host, over a pair of channels. */
 async function connect(chapter: Chapter) {
   const runnerChannel = new TestChannel<EditorCommandsMessage>();
   const webChannel = new TestChannel<EditorCommandsMessage>();
   runnerChannel.peer = webChannel;
   webChannel.peer = runnerChannel;
-  const conduit = {} as IConduit;
   const web = new TestWeb(conduit, [webChannel]);
   new SourceEditorCommandsPlugin(conduit, [runnerChannel], chapter);
   await Promise.resolve();

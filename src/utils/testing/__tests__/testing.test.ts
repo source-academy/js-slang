@@ -6,10 +6,10 @@ import {
   testFailure,
   testSuccess,
 } from '..';
-import * as main from '../../..';
 import * as runner from '../../../runner';
 import { Chapter } from '../../../langs';
 import { processTestOptions } from '../misc';
+import { mockContext } from '../mocks';
 import type { TestOptions } from '../types';
 
 const mockedRunFiles = vi.spyOn(runner, 'runFiles');
@@ -17,7 +17,7 @@ const mockedRunFiles = vi.spyOn(runner, 'runFiles');
 function mockEvalSuccess(value: any = 0) {
   mockedRunFiles.mockResolvedValueOnce({
     value,
-    context: {} as main.Context,
+    context: mockContext(),
     status: 'finished',
   });
 }
@@ -25,7 +25,7 @@ function mockEvalSuccess(value: any = 0) {
 function mockEvalFailure() {
   mockedRunFiles.mockResolvedValueOnce({
     status: 'error',
-    context: {} as main.Context,
+    context: mockContext(),
   });
 }
 

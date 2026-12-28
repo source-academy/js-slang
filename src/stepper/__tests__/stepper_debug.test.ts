@@ -3,7 +3,6 @@ import * as astring from 'astring';
 import { test } from 'vitest';
 import type { IStepperPropContents } from '..';
 import createContext from '../../createContext';
-import type { Context } from '../../types';
 import { convert } from '../generator';
 import type { StepperBaseNode } from '../interface';
 import { getSteps } from '../steppers';
@@ -38,7 +37,7 @@ test.todo('recursion', () => {
   f(2);
     `;
   const program = parse(code, { ecmaVersion: 10 });
-  const steps = getSteps(convert(program), {} as Context, { stepLimit: 1000 });
+  const steps = getSteps(convert(program), createContext(), { stepLimit: 1000 });
   console.log(steps.length);
   // const output = steps.map(x => [stringify(x.ast), x.ast.freeNames(), x.markers && x.markers[0] ? x.markers[0].redexType + " " + stringify(x.markers[0].redex) : '...'])
   const output = steps.map(stringifyWithExplanation);
@@ -52,7 +51,7 @@ test.todo('fact', () => {
   `;
   const program = parse(code, { ecmaVersion: 10 });
 
-  const steps = getSteps(convert(program), {} as Context, { stepLimit: 1000 });
+  const steps = getSteps(convert(program), createContext(), { stepLimit: 1000 });
   console.log(steps.length);
   // const output = steps.map(x => [stringify(x.ast), x.ast.freeNames(), x.markers && x.markers[0] ? x.markers[0].redexType + " " + stringify(x.markers[0].redex) : '...'])
   const output = steps.map(stringifyWithExplanation);
@@ -71,7 +70,7 @@ test.todo('substitution-block', () => {
     `;
   const program = parse(code, { ecmaVersion: 10 });
 
-  const steps = getSteps(convert(program), {} as Context, { stepLimit: 1000 });
+  const steps = getSteps(convert(program), createContext(), { stepLimit: 1000 });
   console.log(steps.length);
   // const output = steps.map(x => [stringify(x.ast), x.ast.freeNames(), x.markers && x.markers[0] ? x.markers[0].redexType + " " + stringify(x.markers[0].redex) : '...'])
   const output = steps.map(stringifyWithExplanation);
@@ -85,7 +84,7 @@ test.todo('function calling', () => {
   `;
   const program = parse(code, { ecmaVersion: 10 });
 
-  const steps = getSteps(convert(program), {} as Context, { stepLimit: 1000 });
+  const steps = getSteps(convert(program), createContext(), { stepLimit: 1000 });
   const output = steps.map(stringifyWithExplanation);
   console.log(output.join('\n'));
 });
