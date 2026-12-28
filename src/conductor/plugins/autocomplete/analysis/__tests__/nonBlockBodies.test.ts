@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { getAllOccurrencesInScope } from '..';
+import { getAllOccurrencesInScope, getScope } from '..';
 
 describe('bodies that are not blocks, as in code that is being typed', () => {
   test.each([
@@ -18,4 +18,16 @@ describe('bodies that are not blocks, as in code that is being typed', () => {
       ...uses,
     ]);
   });
+
+  test.each(['if (true) a => a', 'if (true) {} else a => a', 'while (true) a => a'])(
+    'the scope around an arrow function that is all of a body: %s',
+    statement => {
+      const scope = getScope(`const a = 1;\n${statement}`, { line: 1, column: 6 });
+
+      for (const { start, end } of scope) {
+        expect(end.line > start.line || end.column >= start.column).toBe(true);
+      }
+      expect(scope).toHaveLength(2);
+    },
+  );
 });

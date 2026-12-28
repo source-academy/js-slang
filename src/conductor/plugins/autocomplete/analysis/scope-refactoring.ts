@@ -119,17 +119,14 @@ export function scopeVariableDeclaration(node: es.VariableDeclaration): Definiti
   };
 }
 
-/** The definitions of those of `patterns` that are plain names, as all are in Source. */
+// Source has only plain names, but the code is parsed tolerantly.
 function scopeNames(patterns: es.Pattern[]): DefinitionNode[] {
   return patterns
     .filter(pattern => pattern.type === 'Identifier')
     .map(({ name, loc }) => ({ name, type: 'DefinitionNode', loc }));
 }
 
-/**
- * The body of an `if`, `while` or `for`, which the tolerant parser lets be any statement, as a
- * block.
- */
+// The tolerant parser lets the body of an `if`, `while` or `for` be any statement.
 function asBlock(statement: es.Statement): es.BlockStatement {
   return statement.type === 'BlockStatement'
     ? statement
@@ -517,13 +514,18 @@ export function getBlockFramesInCurrentBlockFrame(
   currentLoc: es.SourceLocation,
   blocks: BlockFrame[],
 ): BlockFrame[] {
-  const blockLocs = blocks.map(block => block.enclosingLoc).filter(notEmpty);
-  return nodes.filter(({ enclosingLoc }) => {
+  // A node may be one of `blocks` itself. Another block at the very same location holds it too: that
+  // is the block that stands for an unbraced body.
+  return nodes.filter(node => {
+    const { enclosingLoc } = node;
     return (
       enclosingLoc != null &&
       isPartOf(enclosingLoc, currentLoc) &&
-      !blockLocs.some(
-        blockLoc => isPartOf(enclosingLoc, blockLoc) && !areLocsEqual(enclosingLoc, blockLoc),
+      !blocks.some(
+        block =>
+          block !== node &&
+          block.enclosingLoc != null &&
+          isPartOf(enclosingLoc, block.enclosingLoc),
       )
     );
   });
