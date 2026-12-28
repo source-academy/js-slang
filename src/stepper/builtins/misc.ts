@@ -2,9 +2,45 @@ import type { StepperExpression } from '../nodes';
 import { StepperArrowFunctionExpression } from '../nodes/Expression/ArrowFunctionExpression';
 import { StepperIdentifier } from '../nodes/Expression/Identifier';
 import { StepperLiteral } from '../nodes/Expression/Literal';
+import { getStepperNodeValue } from '../nodes/Expression/utils';
 import { GeneralRuntimeError } from '../../errors/base';
+import { InvalidParameterTypeError } from '../../errors/rttcErrors';
 import { listBuiltinFunctions } from './lists';
 import { isBuiltinFunction } from '.';
+
+// Only good for checking types: a function or a pair is represented by some function or array.
+function valueOf(node: StepperExpression): unknown {
+  // The result of a function that returns nothing is a literal, and `undefined` in the program is
+  // a name, as the builtin functions are.
+  if (node.type === 'Literal' && node.raw === 'undefined') return undefined;
+  if (node.type === 'Identifier' && node.name !== 'undefined') return () => {};
+  return getStepperNodeValue(node);
+}
+
+function textOf(node: StepperExpression): string {
+  return node.type === 'Literal' ? String(node.value) : node.toReplString();
+}
+
+function invalidArgument(expected: string, node: StepperExpression, funcName: string) {
+  const actual = node.type === 'Literal' ? valueOf(node) : node;
+  return new InvalidParameterTypeError(expected, actual, funcName);
+}
+
+function stringArgument(node: StepperExpression, funcName: string): string {
+  const value = valueOf(node);
+  if (typeof value !== 'string') throw invalidArgument('string', node, funcName);
+  return value;
+}
+
+function numberArgument(node: StepperExpression, funcName: string): number {
+  const value = valueOf(node);
+  if (typeof value !== 'number') throw invalidArgument('number', node, funcName);
+  return value;
+}
+
+function isKeyOf<T extends object>(key: string, object: T): key is string & keyof T {
+  return Object.prototype.hasOwnProperty.call(object, key);
+}
 
 export const miscBuiltinFunctions = {
   arity: {
@@ -14,24 +50,22 @@ export const miscBuiltinFunctions = {
       }
 
       if (args[0] instanceof StepperIdentifier) {
-        if (args[0].name.startsWith('math_')) {
+        const { name } = args[0];
+        if (name.startsWith('math_')) {
           // Math builtins
-          const func = Math[args[0].name.split('_')[1] as keyof typeof Math];
+          const member = name.split('_')[1];
+          const func = isKeyOf(member, Math) ? Math[member] : undefined;
           if (typeof func !== 'function') {
             throw new GeneralRuntimeError('arity expects a function as argument');
           }
           return new StepperLiteral(func.length);
         }
-        if (args[0].name in listBuiltinFunctions) {
-          return new StepperLiteral(
-            listBuiltinFunctions[args[0].name as keyof typeof listBuiltinFunctions].arity,
-          );
+        if (isKeyOf(name, listBuiltinFunctions)) {
+          return new StepperLiteral(listBuiltinFunctions[name].arity);
         }
 
-        if (args[0].name in miscBuiltinFunctions) {
-          return new StepperLiteral(
-            miscBuiltinFunctions[args[0].name as keyof typeof miscBuiltinFunctions].arity,
-          );
+        if (isKeyOf(name, miscBuiltinFunctions)) {
+          return new StepperLiteral(miscBuiltinFunctions[name].arity);
         }
       }
 
@@ -41,8 +75,8 @@ export const miscBuiltinFunctions = {
   },
   char_at: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      const str = (args[0] as StepperLiteral).value as string;
-      const index = (args[1] as StepperLiteral).value as number;
+      const str = stringArgument(args[0], 'char_at');
+      const index = numberArgument(args[1], 'char_at');
       return new StepperLiteral(str.charAt(index));
     },
     arity: 2,
@@ -55,8 +89,7 @@ export const miscBuiltinFunctions = {
   },
   error: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      const errorMessage = (args[0] as StepperLiteral).value as string;
-      throw new Error(errorMessage);
+      throw new Error(textOf(args[0]));
     },
     arity: 1,
   },
@@ -68,7 +101,7 @@ export const miscBuiltinFunctions = {
   },
   is_boolean: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      return new StepperLiteral(typeof (args[0] as StepperLiteral).value === 'boolean');
+      return new StepperLiteral(typeof valueOf(args[0]) === 'boolean');
     },
     arity: 1,
   },
@@ -83,47 +116,46 @@ export const miscBuiltinFunctions = {
   },
   is_number: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      return new StepperLiteral(typeof (args[0] as StepperLiteral).value === 'number');
+      return new StepperLiteral(typeof valueOf(args[0]) === 'number');
     },
     arity: 1,
   },
   is_string: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      return new StepperLiteral(typeof (args[0] as StepperLiteral).value === 'string');
+      return new StepperLiteral(typeof valueOf(args[0]) === 'string');
     },
     arity: 1,
   },
   is_undefined: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      return new StepperLiteral((args[0] as StepperLiteral).value === undefined);
+      return new StepperLiteral(valueOf(args[0]) === undefined);
     },
     arity: 1,
   },
   parse_int: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      const str = (args[0] as StepperLiteral).value as string;
-      const radix = args.length > 1 ? ((args[1] as StepperLiteral).value as number) : 10;
+      const str = stringArgument(args[0], 'parse_int');
+      const radix = args.length > 1 ? numberArgument(args[1], 'parse_int') : 10;
       return new StepperLiteral(parseInt(str, radix));
     },
     arity: 2,
   },
   prompt: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      const message = (args[0] as StepperLiteral).value as string;
-      const result = window.prompt(message);
+      const result = window.prompt(textOf(args[0]));
       return new StepperLiteral(result !== null ? result : null);
     },
-    arity: 0,
+    arity: 1,
   },
   stringify: {
     definition: (args: StepperExpression[]): StepperExpression => {
       const value = args[0];
       let stringified;
 
-      if (value instanceof StepperLiteral) {
+      if (value instanceof StepperLiteral && valueOf(value) !== undefined) {
         stringified = JSON.stringify(value.value);
       } else {
-        stringified = value.toString();
+        stringified = value.toReplString();
       }
 
       return new StepperLiteral(stringified);
