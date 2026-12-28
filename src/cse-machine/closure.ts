@@ -102,7 +102,7 @@ export default class Closure extends Callable {
           : node.body;
 
     const closure = new Closure(
-      ast.blockArrowFunction(node.params as es.Identifier[], functionBody, node.loc),
+      ast.blockArrowFunction(node.params, functionBody, node.loc),
       environment,
       context,
       predefined,
