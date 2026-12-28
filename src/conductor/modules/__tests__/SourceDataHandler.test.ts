@@ -335,7 +335,7 @@ describe('list utilities', () => {
   test('an improper list is not a list', async () => {
     const h = new SourceDataHandler();
     const p = await h.pair_make(num(1), num(2));
-    expect(await h.is_list(p as unknown as TypedValue<DataType.LIST>)).toBe(false);
+    expect(await h.is_list(p)).toBe(false);
   });
 
   test('the list helpers accept a flat array', async () => {

@@ -489,7 +489,7 @@ test('getScopeHelper', () => {
     start: { line: 2, column: 10 },
     end: { line: 2, column: 11 },
   };
-  expect(getScopeHelper(definitionLocation, looseParse(program) as any, 'x').length).toBe(2);
+  expect(getScopeHelper(definitionLocation, looseParse(program), 'x').length).toBe(2);
 });
 
 test('getScopeHelperNested', () => {
@@ -507,7 +507,7 @@ test('getScopeHelperNested', () => {
     start: { line: 4, column: 15 },
     end: { line: 4, column: 16 },
   };
-  expect(getScopeHelper(definitionLocation, looseParse(program) as any, 'x').length).toBe(1);
+  expect(getScopeHelper(definitionLocation, looseParse(program), 'x').length).toBe(1);
 });
 
 describe('Renaming an imported name', () => {
