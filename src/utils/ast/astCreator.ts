@@ -114,7 +114,7 @@ export const expressionStatement = (expression: es.Expression): es.ExpressionSta
 });
 
 export const blockArrowFunction = (
-  params: es.Identifier[],
+  params: es.Pattern[],
   body: es.Statement[] | es.BlockStatement | es.Expression,
   loc?: es.SourceLocation | null,
 ): es.ArrowFunctionExpression => ({
@@ -144,7 +144,7 @@ export const statementSequence = (
   loc,
 });
 
-export const program = (body: es.Statement[]): es.Program => ({
+export const program = (body: es.Program['body']): es.Program => ({
   type: 'Program',
   sourceType: 'module',
   body,
@@ -177,7 +177,7 @@ export const objectExpression = (properties: es.Property[]): es.ObjectExpression
 export const mutateToCallExpression = (
   node: Node,
   callee: es.Expression,
-  args: es.Expression[],
+  args: es.CallExpression['arguments'],
 ) => {
   node.type = 'CallExpression';
   const mutatedNode = node as es.CallExpression;
@@ -200,7 +200,7 @@ export const mutateToCallExpression = (
 export const mutateToAwaitCallExpression = (
   node: Node,
   callee: es.Expression,
-  args: es.Expression[],
+  args: es.CallExpression['arguments'],
 ) => {
   const call = callExpression(callee, args, (node as { loc?: es.SourceLocation | null }).loc);
   node.type = 'AwaitExpression';
@@ -234,7 +234,7 @@ export const conditionalExpression = (
   loc,
 });
 
-export const arrayExpression = (elements: es.Expression[]): es.ArrayExpression => ({
+export const arrayExpression = (elements: es.ArrayExpression['elements']): es.ArrayExpression => ({
   type: 'ArrayExpression',
   elements,
 });
