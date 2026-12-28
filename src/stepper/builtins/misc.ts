@@ -149,7 +149,7 @@ export const miscBuiltinFunctions = {
       const result = window.prompt(textOf(args[0]));
       return new StepperLiteral(result !== null ? result : null);
     },
-    arity: 0,
+    arity: 1,
   },
   stringify: {
     definition: (args: StepperExpression[]): StepperExpression => {

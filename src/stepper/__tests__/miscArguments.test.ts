@@ -1,6 +1,6 @@
 import { parse } from 'acorn';
 import { generate } from 'astring';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import createContext from '../../createContext';
 import { Chapter } from '../../langs';
 import { getSteps } from '../steppers';
@@ -34,5 +34,37 @@ describe('builtins given a function, a pair or nothing', () => {
     ['parse_int(1, 2);', 'parse_int: Expected string, got 1.'],
   ])('%s gets the evaluation stuck', (code, message) => {
     expect(run(code).explanation).toContain(message);
+  });
+});
+
+describe('the other builtins that read their arguments', () => {
+  test.each([
+    ['arity(x => x);', '1;'],
+    ['arity(math_sin);', '1;'],
+    ['arity(pair);', '2;'],
+    ['arity(is_number);', '1;'],
+    ['is_boolean(true);', 'true;'],
+    ['is_number(1);', 'true;'],
+    ['char_at("ab", 1);', '"b";'],
+    ['parse_int("11", 2);', '3;'],
+    ['stringify(undefined);', '"undefined";'],
+  ])('%s', (code, result) => {
+    expect(run(code).result).toBe(result);
+  });
+
+  test.each(['arity(1);', 'arity(math_PI);'])('%s gets the evaluation stuck', code => {
+    expect(run(code).explanation).toContain('arity expects a function as argument');
+  });
+
+  test('error throws its argument as text', () => {
+    expect(() => run('error("boom");')).toThrow('boom');
+  });
+
+  test('prompt shows its argument as text', () => {
+    const prompt = vi.spyOn(window, 'prompt').mockReturnValue('yes');
+
+    expect(run('prompt(1);').result).toBe('"yes";');
+    expect(prompt).toHaveBeenCalledWith('1');
+    prompt.mockRestore();
   });
 });
