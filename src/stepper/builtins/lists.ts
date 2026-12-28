@@ -1,5 +1,7 @@
 import { parse } from 'acorn';
-import type { ArrowFunctionExpression, ExpressionStatement } from 'estree';
+import type { Program } from 'estree';
+import { InternalRuntimeError } from '../../errors/base';
+import { InvalidParameterTypeError } from '../../errors/rttcErrors';
 import type { StepperExpression } from '../nodes';
 import { StepperArrayExpression } from '../nodes/Expression/ArrayExpression';
 import { StepperArrowFunctionExpression } from '../nodes/Expression/ArrowFunctionExpression';
@@ -7,6 +9,33 @@ import { StepperBinaryExpression } from '../nodes/Expression/BinaryExpression';
 import { StepperFunctionApplication } from '../nodes/Expression/FunctionApplication';
 import { StepperIdentifier } from '../nodes/Expression/Identifier';
 import { StepperLiteral } from '../nodes/Expression/Literal';
+
+/** The application to `args` of the arrow function that `source` consists of. */
+function applyLambda(source: string, args: StepperExpression[]): StepperFunctionApplication {
+  // acorn's node types are not estree's, though the nodes are the same.
+  const program = parse(source, { ecmaVersion: 10 }) as Program;
+  const [statement] = program.body;
+  if (
+    statement.type !== 'ExpressionStatement' ||
+    statement.expression.type !== 'ArrowFunctionExpression'
+  ) {
+    throw new InternalRuntimeError(`Not an arrow function: ${source}`);
+  }
+  return new StepperFunctionApplication(
+    StepperArrowFunctionExpression.create(statement.expression),
+    args,
+  );
+}
+
+/** The head or the tail of `value`, which the program may have got wrong and not be a pair. */
+function pairElement(value: StepperExpression, index: 0 | 1, funcName: string): StepperExpression {
+  if (value.type !== 'ArrayExpression' || value.elements.length !== 2) {
+    const actual = value.type === 'Literal' ? value.value : value;
+    throw new InvalidParameterTypeError('pair', actual, funcName);
+  }
+  // A pair has no holes.
+  return value.elements[index]!;
+}
 
 export const listBuiltinFunctions = {
   pair: {
@@ -23,13 +52,13 @@ export const listBuiltinFunctions = {
   },
   head: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      return (args[0] as StepperArrayExpression).elements[0] as StepperExpression;
+      return pairElement(args[0], 0, 'head');
     },
     arity: 1,
   },
   tail: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      return (args[0] as StepperArrayExpression).elements[1] as StepperArrayExpression;
+      return pairElement(args[0], 1, 'tail');
     },
     arity: 1,
   },
@@ -57,7 +86,7 @@ export const listBuiltinFunctions = {
   },
   equal: {
     definition: (args: StepperExpression[]) => {
-      const parsedProgram = parse(
+      return applyLambda(
         `
                 (xs, ys) => is_pair(xs) 
                     ? is_pair(ys) && equal(head(xs), head(ys)) && equal(tail(xs), tail(ys)) 
@@ -67,12 +96,6 @@ export const listBuiltinFunctions = {
                     : is_undefined(xs) ? is_undefined(ys) 
                     : is_function(xs) ? is_function(ys) && xs === ys : fals
             `,
-        { ecmaVersion: 10 },
-      );
-      const parsedExpressionStatement = parsedProgram.body[0] as ExpressionStatement;
-      const parsedExpression = parsedExpressionStatement.expression as ArrowFunctionExpression;
-      return new StepperFunctionApplication(
-        StepperArrowFunctionExpression.create(parsedExpression),
         args,
       );
     },
@@ -101,16 +124,10 @@ export const listBuiltinFunctions = {
   },
   $length: {
     definition: (args: StepperExpression[]) => {
-      const parsedProgram = parse(
+      return applyLambda(
         `
                 (xs, acc) => is_null(xs) ? acc : $length(tail(xs), acc + 1);
             `,
-        { ecmaVersion: 10 },
-      );
-      const parsedExpressionStatement = parsedProgram.body[0] as ExpressionStatement;
-      const parsedExpression = parsedExpressionStatement.expression as ArrowFunctionExpression;
-      return new StepperFunctionApplication(
-        StepperArrowFunctionExpression.create(parsedExpression),
         args,
       );
     },
@@ -128,15 +145,9 @@ export const listBuiltinFunctions = {
   },
   $build_list: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      const parsedProgram = parse(
+      return applyLambda(
         ` 
                 (i, fun, already_built) => i < 0 ? already_built : $build_list(i - 1, fun, pair(fun(i), already_built));`,
-        { ecmaVersion: 10 },
-      );
-      const parsedExpressionStatement = parsedProgram.body[0] as ExpressionStatement;
-      const parsedExpression = parsedExpressionStatement.expression as ArrowFunctionExpression;
-      return new StepperFunctionApplication(
-        StepperArrowFunctionExpression.create(parsedExpression),
         args,
       );
     },
@@ -144,7 +155,7 @@ export const listBuiltinFunctions = {
   },
   for_each: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      const parsedProgram = parse(
+      return applyLambda(
         ` (fun, xs) =>
             {
                 if (is_null(xs)) {
@@ -155,12 +166,6 @@ export const listBuiltinFunctions = {
                 }    
             }
             `,
-        { ecmaVersion: 10 },
-      );
-      const parsedExpressionStatement = parsedProgram.body[0] as ExpressionStatement;
-      const parsedExpression = parsedExpressionStatement.expression as ArrowFunctionExpression;
-      return new StepperFunctionApplication(
-        StepperArrowFunctionExpression.create(parsedExpression),
         args,
       );
     },
@@ -180,17 +185,11 @@ export const listBuiltinFunctions = {
   },
   $list_to_string: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      const parsedProgram = parse(
+      return applyLambda(
         `
         (xs, cont) => is_null(xs) ? cont("null") : is_pair(xs) ? $list_to_string(head(xs),
         x => $list_to_string(tail(xs), y => cont("[" + x + "," + y + "]"))) : cont(stringify(xs))  
         `,
-        { ecmaVersion: 10 },
-      );
-      const parsedExpressionStatement = parsedProgram.body[0] as ExpressionStatement;
-      const parsedExpression = parsedExpressionStatement.expression as ArrowFunctionExpression;
-      return new StepperFunctionApplication(
-        StepperArrowFunctionExpression.create(parsedExpression),
         args,
       );
     },
@@ -210,16 +209,10 @@ export const listBuiltinFunctions = {
   },
   $append: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      const parsedProgram = parse(
+      return applyLambda(
         `
             (xs, ys, cont) => is_null(xs) ? cont(ys) : $append(tail(xs), ys, zs => cont(pair(head(xs), zs)));
         `,
-        { ecmaVersion: 10 },
-      );
-      const parsedExpressionStatement = parsedProgram.body[0] as ExpressionStatement;
-      const parsedExpression = parsedExpressionStatement.expression as ArrowFunctionExpression;
-      return new StepperFunctionApplication(
-        StepperArrowFunctionExpression.create(parsedExpression),
         args,
       );
     },
@@ -236,16 +229,10 @@ export const listBuiltinFunctions = {
   },
   $reverse: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      const parsedProgram = parse(
+      return applyLambda(
         `
             (original, reversed) => is_null(original) ? reversed : $reverse(tail(original), pair(head(original), reversed));
         `,
-        { ecmaVersion: 10 },
-      );
-      const parsedExpressionStatement = parsedProgram.body[0] as ExpressionStatement;
-      const parsedExpression = parsedExpressionStatement.expression as ArrowFunctionExpression;
-      return new StepperFunctionApplication(
-        StepperArrowFunctionExpression.create(parsedExpression),
         args,
       );
     },
@@ -253,7 +240,7 @@ export const listBuiltinFunctions = {
   },
   member: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      const parsedProgram = parse(
+      return applyLambda(
         `
             (v, xs) => is_null(xs)
                 ? null
@@ -261,12 +248,6 @@ export const listBuiltinFunctions = {
                 ? xs
                 : member(v, tail(xs));
         `,
-        { ecmaVersion: 10 },
-      );
-      const parsedExpressionStatement = parsedProgram.body[0] as ExpressionStatement;
-      const parsedExpression = parsedExpressionStatement.expression as ArrowFunctionExpression;
-      return new StepperFunctionApplication(
-        StepperArrowFunctionExpression.create(parsedExpression),
         args,
       );
     },
@@ -283,7 +264,7 @@ export const listBuiltinFunctions = {
   },
   $remove: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      const parsedProgram = parse(
+      return applyLambda(
         `
             (v, xs, acc) => is_null(xs)
                 ? append(reverse(acc), xs)
@@ -291,12 +272,6 @@ export const listBuiltinFunctions = {
                 ? append(reverse(acc), tail(xs))
                 : $remove(v, tail(xs), pair(head(xs), acc));
         `,
-        { ecmaVersion: 10 },
-      );
-      const parsedExpressionStatement = parsedProgram.body[0] as ExpressionStatement;
-      const parsedExpression = parsedExpressionStatement.expression as ArrowFunctionExpression;
-      return new StepperFunctionApplication(
-        StepperArrowFunctionExpression.create(parsedExpression),
         args,
       );
     },
@@ -313,7 +288,7 @@ export const listBuiltinFunctions = {
   },
   $remove_all: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      const parsedProgram = parse(
+      return applyLambda(
         `
             (v, xs, acc) => is_null(xs)
                 ? append(reverse(acc), xs)
@@ -321,12 +296,6 @@ export const listBuiltinFunctions = {
                 ? $remove_all(v, tail(xs), acc)
                 : $remove_all(v, tail(xs), pair(head(xs), acc));
         `,
-        { ecmaVersion: 10 },
-      );
-      const parsedExpressionStatement = parsedProgram.body[0] as ExpressionStatement;
-      const parsedExpression = parsedExpressionStatement.expression as ArrowFunctionExpression;
-      return new StepperFunctionApplication(
-        StepperArrowFunctionExpression.create(parsedExpression),
         args,
       );
     },
@@ -343,18 +312,12 @@ export const listBuiltinFunctions = {
   },
   $enum_list: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      const parsedProgram = parse(
+      return applyLambda(
         `
             (start, end, acc) => start > end
                 ? reverse(acc)
                 : $enum_list(start + 1, end, pair(start, acc));
         `,
-        { ecmaVersion: 10 },
-      );
-      const parsedExpressionStatement = parsedProgram.body[0] as ExpressionStatement;
-      const parsedExpression = parsedExpressionStatement.expression as ArrowFunctionExpression;
-      return new StepperFunctionApplication(
-        StepperArrowFunctionExpression.create(parsedExpression),
         args,
       );
     },
@@ -362,18 +325,12 @@ export const listBuiltinFunctions = {
   },
   list_ref: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      const parsedProgram = parse(
+      return applyLambda(
         `
             (xs, n) => n === 0
                 ? head(xs)
                 : list_ref(tail(xs), n - 1);
         `,
-        { ecmaVersion: 10 },
-      );
-      const parsedExpressionStatement = parsedProgram.body[0] as ExpressionStatement;
-      const parsedExpression = parsedExpressionStatement.expression as ArrowFunctionExpression;
-      return new StepperFunctionApplication(
-        StepperArrowFunctionExpression.create(parsedExpression),
         args,
       );
     },
@@ -390,16 +347,10 @@ export const listBuiltinFunctions = {
   },
   $map: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      const parsedProgram = parse(
+      return applyLambda(
         `
             (f, xs, acc) => is_null(xs) ? reverse(acc) : $map(f, tail(xs), pair(f(head(xs)), acc));
         `,
-        { ecmaVersion: 10 },
-      );
-      const parsedExpressionStatement = parsedProgram.body[0] as ExpressionStatement;
-      const parsedExpression = parsedExpressionStatement.expression as ArrowFunctionExpression;
-      return new StepperFunctionApplication(
-        StepperArrowFunctionExpression.create(parsedExpression),
         args,
       );
     },
@@ -416,16 +367,10 @@ export const listBuiltinFunctions = {
   },
   $filter: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      const parsedProgram = parse(
+      return applyLambda(
         `
             (pred, xs, acc) =>  is_null(xs) ? reverse(acc) : pred(head(xs)) ? $filter(pred, tail(xs), pair(head(xs), acc)) : $filter(pred, tail(xs), acc);
         `,
-        { ecmaVersion: 10 },
-      );
-      const parsedExpressionStatement = parsedProgram.body[0] as ExpressionStatement;
-      const parsedExpression = parsedExpressionStatement.expression as ArrowFunctionExpression;
-      return new StepperFunctionApplication(
-        StepperArrowFunctionExpression.create(parsedExpression),
         args,
       );
     },
@@ -445,18 +390,12 @@ export const listBuiltinFunctions = {
   },
   $accumulate: {
     definition: (args: StepperExpression[]): StepperExpression => {
-      const parsedProgram = parse(
+      return applyLambda(
         `
             (f, initial, xs, cont) => is_null(xs)
                 ? cont(initial)
                 : $accumulate(f, initial, tail(xs), x => cont(f(head(xs), x)));
         `,
-        { ecmaVersion: 10 },
-      );
-      const parsedExpressionStatement = parsedProgram.body[0] as ExpressionStatement;
-      const parsedExpression = parsedExpressionStatement.expression as ArrowFunctionExpression;
-      return new StepperFunctionApplication(
-        StepperArrowFunctionExpression.create(parsedExpression),
         args,
       );
     },
