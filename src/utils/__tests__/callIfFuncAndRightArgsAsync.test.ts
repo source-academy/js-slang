@@ -4,11 +4,10 @@ import { CallingNonFunctionValueError, ExceptionError } from '../../errors/error
 import { PotentialInfiniteRecursionError } from '../../errors/timeoutErrors';
 import type { NativeStorage } from '../../types';
 import { callIfFuncAndRightArgsAsync, callWithoutMetadataAsync, wrap } from '../operators';
+import { mockContext } from '../testing/mocks';
 
-/** A minimal `NativeStorage` slice — `asyncCallDepth` for the call-depth guard, the one real field
- * `callIfFuncAndRightArgsAsync` reads and writes. */
 function nativeStorage(): NativeStorage {
-  return { asyncCallDepth: 0 } as NativeStorage;
+  return mockContext().nativeStorage;
 }
 
 describe('callIfFuncAndRightArgsAsync', () => {
@@ -130,7 +129,8 @@ describe('callIfFuncAndRightArgsAsync', () => {
   // guard forever rather than fail loudly — which is exactly what happened here once, and crashed
   // the whole test worker outright rather than raising a catchable error.
   test('the call-depth guard still works when asyncCallDepth starts uninitialized', async () => {
-    const ns = {} as NativeStorage; // asyncCallDepth deliberately omitted
+    const ns = nativeStorage();
+    Reflect.deleteProperty(ns, 'asyncCallDepth');
     const f = wrap(
       async (): Promise<any> => {
         await Promise.resolve();

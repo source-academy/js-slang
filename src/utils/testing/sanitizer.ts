@@ -48,29 +48,18 @@ const sanitizers = Object.entries(propertiesToDelete).reduce(
  */
 export function sanitizeAST(node: es.Node) {
   const convertNode = (obj: es.Node): es.Node => {
-    return Object.entries(obj).reduce((res, [key, value]) => {
+    const entries = Object.entries(obj)
       // Filter out location related properties and don't
       // return them with the created object
-      if (locationKeys.includes(key)) return res;
+      .filter(([key]) => !locationKeys.includes(key))
+      .map(([key, value]) => {
+        if (Array.isArray(value)) return [key, value.map(convertNode)];
+        if (typeof value === 'object' && value !== null) return [key, convertNode(value)];
+        return [key, value];
+      });
 
-      if (Array.isArray(value)) {
-        return {
-          ...res,
-          [key]: value.map(convertNode),
-        };
-      }
-      if (typeof value === 'object' && value !== null) {
-        return {
-          ...res,
-          [key]: convertNode(value),
-        };
-      }
-
-      return {
-        ...res,
-        [key]: value,
-      };
-    }, {} as es.Node);
+    // The keys are those of `obj`, minus locations that the callers do not read.
+    return Object.fromEntries(entries) as es.Node;
   };
 
   simple(node, sanitizers);

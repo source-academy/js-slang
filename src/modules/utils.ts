@@ -8,8 +8,9 @@ export const isSourceModule = (path: string) => !path.startsWith('.') && !path.s
 /**
  * Creates an empty module contexts object
  */
-export const createEmptyModuleContexts = () =>
-  new Proxy({} as Record<string, ModuleContext>, {
+export const createEmptyModuleContexts = () => {
+  const contexts: Record<string, ModuleContext> = {};
+  return new Proxy(contexts, {
     get: (obj, prop) => {
       if (typeof prop !== 'string') return undefined;
 
@@ -23,3 +24,4 @@ export const createEmptyModuleContexts = () =>
       return obj[prop];
     },
   });
+};

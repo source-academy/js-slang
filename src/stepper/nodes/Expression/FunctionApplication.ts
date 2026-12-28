@@ -9,6 +9,7 @@ import { GeneralRuntimeError, InternalRuntimeError } from '../../../errors/base'
 import type { RedexInfo } from '../..';
 import { validateFunctionArgCount } from '../../../utils/operators';
 import { StepperBlockExpression } from './BlockExpression';
+import { StepperIdentifier } from './Identifier';
 
 export class StepperFunctionApplication
   extends StepperBaseNode<SimpleCallExpression>
@@ -104,11 +105,7 @@ export class StepperFunctionApplication
       result = lambda.body;
     }
     if (lambda.name && !this.callee.scanAllDeclarationNames().includes(lambda.name)) {
-      result = result.substitute(
-        { type: 'Identifier', name: lambda.name } as StepperPattern,
-        lambda,
-        redex,
-      );
+      result = result.substitute(new StepperIdentifier(lambda.name), lambda, redex);
     }
 
     lambda.params.forEach((param, i) => {

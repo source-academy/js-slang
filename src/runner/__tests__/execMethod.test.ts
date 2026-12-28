@@ -15,24 +15,16 @@ vi.spyOn(validator, 'validateProgram');
 vi.mock(import('../sourceRunner'), async importOriginal => {
   const { default: actualRunners } = await importOriginal();
 
-  return {
-    default: Object.keys(actualRunners).reduce(
-      (res, key) => {
-        const mockRunner: Runner = (_, context) =>
-          Promise.resolve({
-            status: 'finished',
-            value: '',
-            context,
-          });
+  const mockRunner: Runner = (_, context) =>
+    Promise.resolve({
+      status: 'finished',
+      value: '',
+      context,
+    });
+  const mocks = Object.keys(actualRunners).map(key => [key, vi.fn(mockRunner)]);
 
-        return {
-          ...res,
-          [key]: vi.fn(mockRunner),
-        };
-      },
-      {} as typeof runners,
-    ),
-  };
+  // `fromEntries` forgets the keys, which are those of the real runners.
+  return { default: Object.fromEntries(mocks) as typeof actualRunners };
 });
 
 beforeEach(() => {
