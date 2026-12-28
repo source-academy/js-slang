@@ -81,18 +81,17 @@ export function scopeVariables(
   // Arrow functions are found via parsing the global ast tree. However, we only want
   // the arrow functions which are not part of any child block at any point in time
   // Hence, the arrowFunctionNodes are the arrow functions which are declared in this block's scope
-  arrowFunctionNodes = getBlockFramesInCurrentBlockFrame(
-    arrowFunctionNodes,
-    block.enclosingLoc as es.SourceLocation,
-    [
+  // Without locations there are no arrow functions, as only those with a location were collected.
+  if (block.enclosingLoc) {
+    arrowFunctionNodes = getBlockFramesInCurrentBlockFrame(arrowFunctionNodes, block.enclosingLoc, [
       ...blockNodes,
       ...forStatementNodes,
       ...whileStatementNodes,
       ...ifStatementNodes,
       ...functionBodyNodes,
       ...arrowFunctionNodes,
-    ],
-  );
+    ]);
+  }
 
   block.children = [
     ...variableDefinitionNodes,
@@ -110,12 +109,31 @@ export function scopeVariables(
 }
 
 export function scopeVariableDeclaration(node: es.VariableDeclaration): DefinitionNode {
+  const { id } = node.declarations[0];
   return {
-    name: (node.declarations[0].id as es.Identifier).name,
+    // Source has no destructuring, but the code is parsed tolerantly.
+    name: id.type === 'Identifier' ? id.name : '',
     type: 'DefinitionNode',
     // Assume that only one variable can be declared per line
-    loc: node.declarations[0].id.loc,
+    loc: id.loc,
   };
+}
+
+/** The definitions of those of `patterns` that are plain names, as all are in Source. */
+function scopeNames(patterns: es.Pattern[]): DefinitionNode[] {
+  return patterns
+    .filter(pattern => pattern.type === 'Identifier')
+    .map(({ name, loc }) => ({ name, type: 'DefinitionNode', loc }));
+}
+
+/**
+ * The body of an `if`, `while` or `for`, which the tolerant parser lets be any statement, as a
+ * block.
+ */
+function asBlock(statement: es.Statement): es.BlockStatement {
+  return statement.type === 'BlockStatement'
+    ? statement
+    : { type: 'BlockStatement', loc: statement.loc, body: [statement] };
 }
 
 /**
@@ -140,11 +158,7 @@ function scopeFunctionDeclaration(node: es.FunctionDeclaration): {
     type: 'DefinitionNode',
     loc: node.id.loc,
   };
-  const parameters = node.params.map((param: es.Identifier) => ({
-    name: param.name,
-    type: 'DefinitionNode',
-    loc: param.loc,
-  }));
+  const parameters = scopeNames(node.params);
   // node.loc refers to the loc of the entire function definition, not just its body
   const body = scopeVariables(node.body, node.loc);
 
@@ -154,11 +168,7 @@ function scopeFunctionDeclaration(node: es.FunctionDeclaration): {
 }
 
 function scopeArrowFunction(node: es.ArrowFunctionExpression): BlockFrame {
-  const params = node.params.map(param => ({
-    name: (param as es.Identifier).name,
-    type: 'DefinitionNode',
-    loc: param.loc,
-  }));
+  const params = scopeNames(node.params);
   // arrowFunctionBodies may not contain curly braces on the RHS of the arrow
   // For ease of processing, we treat the code on the RHS as a single expression being enclosed in {}
   // eg. map(x => x + 1) becomes map(x => {x + 1}) in the scopedVariableTree
@@ -184,29 +194,24 @@ function scopeIfStatements(nodes: es.IfStatement[]): BlockFrame[] {
 }
 
 function scopeIfStatement(node: es.IfStatement): BlockFrame[] {
-  const block = node.consequent as es.BlockStatement;
+  const consequent = scopeVariables(asBlock(node.consequent));
   if (node.alternate == null) {
-    return [scopeVariables(block)];
-  } else {
-    return node.alternate.type === 'BlockStatement'
-      ? [scopeVariables(block), scopeVariables(node.alternate)]
-      : [scopeVariables(block), ...scopeIfStatement(node.alternate as es.IfStatement)];
+    return [consequent];
   }
+  return node.alternate.type === 'IfStatement'
+    ? [consequent, ...scopeIfStatement(node.alternate)]
+    : [consequent, scopeVariables(asBlock(node.alternate))];
 }
 
 function scopeWhileStatements(nodes: es.WhileStatement[]): BlockFrame[] {
-  return nodes.map(node => scopeVariables(node.body as es.BlockStatement));
+  return nodes.map(node => scopeVariables(asBlock(node.body)));
 }
 
 // For statements may declare new variables whose scope is limited to the loop body
 function scopeForStatement(node: es.ForStatement): BlockFrame {
-  const declarations = (node.init as es.VariableDeclaration)?.declarations || [];
-  const variables = declarations.map((dec: es.VariableDeclarator) => ({
-    type: 'DefinitionNode',
-    name: (dec.id as es.Identifier).name,
-    loc: (dec.id as es.Identifier).loc,
-  }));
-  const block = scopeVariables(node.body as es.BlockStatement, node.loc);
+  const declarations = node.init?.type === 'VariableDeclaration' ? node.init.declarations : [];
+  const variables = scopeNames(declarations.map(declaration => declaration.id));
+  const block = scopeVariables(asBlock(node.body), node.loc);
   // Any variable declared at the start of the for loop is inserted into the body
   // since its scope is limited to the body
   block.children = [...variables, ...block.children];
@@ -258,22 +263,17 @@ export function getScopeHelper(
     .map(child => getChildBlocksWithDefinitions(child, target))
     .reduce((x, y) => [...x, ...y], []);
 
-  const rangesToExclude = childBlocksWithDefinitions.map(b => b.enclosingLoc);
+  const rangesToExclude = childBlocksWithDefinitions.map(b => b.enclosingLoc).filter(notEmpty);
+  assert(parentRange != null, 'The scope of a definition has no location');
 
-  if (parentRange && rangesToExclude.length === 0) {
+  if (rangesToExclude.length === 0) {
     return [parentRange];
   }
 
-  const ranges: es.SourceLocation[] = [];
-  let prevRange = rangesToExclude.shift();
-  ranges.push({ start: (parentRange as any).start, end: (prevRange as any).start });
-  rangesToExclude.map(range => {
-    ranges.push({ start: (prevRange as any).end, end: (range as any).start });
-    prevRange = range;
-  });
-  ranges.push({ start: (prevRange as any).end, end: (parentRange as any).end });
-
-  return ranges;
+  // What is left of the parent's range between the excluded ones.
+  const starts = [parentRange.start, ...rangesToExclude.map(range => range.end)];
+  const ends = [...rangesToExclude.map(range => range.start), parentRange.end];
+  return starts.map((start, i) => ({ start, end: ends[i] }));
 }
 
 // Returns a list of the definitions of the
@@ -316,7 +316,7 @@ export function getAllOccurrencesInScopeHelper(
   const nestedBlocks = block.children.filter(isBlockFrame);
   const occurences = getNodeLocsInCurrentBlockFrame(
     identifiers,
-    block.enclosingLoc as es.SourceLocation,
+    enclosingLocOf(block),
     nestedBlocks,
   );
   const occurencesInChildScopes = nestedBlocks.map(child =>
@@ -344,7 +344,7 @@ function getAllOccurencesInChildScopes(
   const nestedBlocks = block.children.filter(isBlockFrame);
   const occurences = getNodeLocsInCurrentBlockFrame(
     identifiers,
-    block.enclosingLoc as es.SourceLocation,
+    enclosingLocOf(block),
     nestedBlocks,
   );
   const occurencesInChildScopes = nestedBlocks.map(child =>
@@ -355,19 +355,15 @@ function getAllOccurencesInChildScopes(
 
 // Gets the enclosing block of a node.
 export function getBlockFromLoc(loc: es.SourceLocation, block: BlockFrame): BlockFrame {
+  const childContaining = (frame: BlockFrame) =>
+    frame.children
+      .filter(isBlockFrame)
+      .find(node => node.enclosingLoc != null && isPartOf(loc, node.enclosingLoc));
+
   let parent: BlockFrame | null = null;
-  let childBlocks = block.children.filter(isBlockFrame);
-  let isPartOfChildBlock = childBlocks.some(node =>
-    isPartOf(loc, node.enclosingLoc as es.SourceLocation),
-  );
-  while (isPartOfChildBlock) {
-    // A block containing the loc must necessarily exist by the earlier check
+  for (let child = childContaining(block); child; child = childContaining(block)) {
     parent = block;
-    block = childBlocks.filter(node => isPartOf(loc, node.enclosingLoc as es.SourceLocation))[0];
-    childBlocks = block.children.filter(isBlockFrame);
-    isPartOfChildBlock = childBlocks.some(node =>
-      isPartOf(loc, node.enclosingLoc as es.SourceLocation),
-    );
+    block = child;
   }
   // We check if the parent block contains the target loc.
   // This deals with the edge case of function definitions, as it is within the enclosing loc of the function
@@ -376,8 +372,7 @@ export function getBlockFromLoc(loc: es.SourceLocation, block: BlockFrame): Bloc
     parent != null &&
     parent.children
       .filter(isDefinitionNode)
-      .filter(node => notEmpty(node.loc))
-      .filter(node => areLocsEqual(node.loc as es.SourceLocation, loc)).length !== 0
+      .some(node => node.loc != null && areLocsEqual(node.loc, loc))
   ) {
     return parent;
   }
@@ -444,6 +439,11 @@ function isVariableDeclaration(
   statement: es.VariableDeclaration | es.FunctionDeclaration,
 ): statement is es.VariableDeclaration {
   return statement.type === 'VariableDeclaration';
+}
+
+function enclosingLocOf(block: BlockFrame): es.SourceLocation {
+  assert(block.enclosingLoc != null, 'The analysis needs a program parsed with locations');
+  return block.enclosingLoc;
 }
 
 function isBlockFrame(node: DefinitionNode | BlockFrame): node is BlockFrame {
@@ -517,21 +517,16 @@ export function getBlockFramesInCurrentBlockFrame(
   currentLoc: es.SourceLocation,
   blocks: BlockFrame[],
 ): BlockFrame[] {
-  const filteredNodes = nodes
-    .filter(node => notEmpty(node.enclosingLoc))
-    .filter(node => isPartOf(node.enclosingLoc as es.SourceLocation, currentLoc));
-  return filteredNodes.filter(
-    node =>
-      !blocks
-        .map(block => block.enclosingLoc)
-        .filter(notEmpty)
-        .map(
-          blockLoc =>
-            isPartOf(node.enclosingLoc as es.SourceLocation, blockLoc) &&
-            !areLocsEqual(node.enclosingLoc as es.SourceLocation, blockLoc),
-        )
-        .some(el => el === true),
-  );
+  const blockLocs = blocks.map(block => block.enclosingLoc).filter(notEmpty);
+  return nodes.filter(({ enclosingLoc }) => {
+    return (
+      enclosingLoc != null &&
+      isPartOf(enclosingLoc, currentLoc) &&
+      !blockLocs.some(
+        blockLoc => isPartOf(enclosingLoc, blockLoc) && !areLocsEqual(enclosingLoc, blockLoc),
+      )
+    );
+  });
 }
 
 function areLocsEqual(loc1: es.SourceLocation, loc2: es.SourceLocation): boolean {
