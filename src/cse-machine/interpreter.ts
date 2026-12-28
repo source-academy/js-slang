@@ -77,16 +77,12 @@ import {
   valueProducing,
 } from './utils';
 
-/**
- * The control is a list of commands that still needs to be executed by the machine.
- * It contains syntax tree nodes or instructions.
- */
+/** The commands the machine still has to execute: syntax tree nodes or instructions. */
 export class Control extends Stack<ControlItem> {
   private numEnvDependentItems: number;
   public constructor(program?: es.Program | StatementSequence) {
     super();
     this.numEnvDependentItems = 0;
-    // Load program into control stack
     if (program) this.push(program);
   }
 
@@ -94,7 +90,6 @@ export class Control extends Stack<ControlItem> {
     return this.numEnvDependentItems === 0;
   }
 
-  // For testing purposes
   public getNumEnvDependentItems(): number {
     return this.numEnvDependentItems;
   }
@@ -118,17 +113,13 @@ export class Control extends Stack<ControlItem> {
   }
 
   /**
-   * Before pushing block statements on the control stack, we check if the block statement has any declarations.
-   * If not, the block is converted to a StatementSequence.
-   * @param items The items being pushed on the control.
-   * @returns The same set of control items, but with block statements without declarations converted to StatementSequences.
+   * Converts block statements without declarations to StatementSequences before they are pushed on the control.
    * NOTE: this function handles any case where StatementSequence has to be converted back into BlockStatement due to type issues
    */
   private static simplifyBlocksWithoutDeclarations(...items: ControlItem[]): ControlItem[] {
     const itemsNew: ControlItem[] = [];
     items.forEach(item => {
       if (isNode(item) && isBlockStatement(item) && hasNoDeclarations(item.body)) {
-        // Push block body as statement sequence
         const seq: StatementSequence = ast.statementSequence(item.body, item.loc);
         itemsNew.push(seq);
       } else {
@@ -139,23 +130,13 @@ export class Control extends Stack<ControlItem> {
   }
 }
 
-/**
- * The stash is a list of values that stores intermediate results.
- */
+/** The intermediate results. */
 export class Stash extends Stack<Value> {
   public constructor() {
     super();
   }
 }
 
-/**
- * Function to be called when a program is to be interpreted using
- * the explicit control evaluator.
- *
- * @param program The program to evaluate.
- * @param context The context to evaluate the program in.
- * @returns The result of running the CSE machine.
- */
 export function evaluate(program: es.Program, context: Context, options: IOptions): Value {
   try {
     checkProgramForUndefinedVariables(program, context);
@@ -186,12 +167,8 @@ export function evaluate(program: es.Program, context: Context, options: IOption
 }
 
 /**
- * Function that is called when a user wishes to resume evaluation after
- * hitting a breakpoint.
- * This should only be called after the first 'evaluate' function has been called so that
- * context.runtime.control and context.runtime.stash are defined.
- * @param context The context to continue evaluating the program in.
- * @returns The result of running the CSE machine.
+ * Resumes evaluation after a breakpoint. Call only after `evaluate`, so that context.runtime.control and
+ * context.runtime.stash are defined.
  */
 export function resumeEvaluate(context: Context) {
   try {
@@ -240,13 +217,7 @@ function evaluateImports(program: es.Program, context: Context) {
   }
 }
 
-/**
- * Function that returns the appropriate Promise<Result> given the output of CSE machine evaluating, depending
- * on whether the program is finished evaluating, ran into a breakpoint or ran into an error.
- * @param context The context of the program.
- * @param value The value of CSE machine evaluating the program.
- * @returns The corresponding promise.
- */
+/** The Promise<Result> for the output of the machine: finished, ran into a breakpoint, or ran into an error. */
 export function CSEResultPromise(context: Context, value: Value): Promise<Result> {
   return new Promise(resolve => {
     if (value instanceof CSEBreak) {
@@ -260,14 +231,8 @@ export function CSEResultPromise(context: Context, value: Value): Promise<Result
 }
 
 /**
- * The primary runner/loop of the explicit control evaluator.
- *
- * @param context The context to evaluate the program in.
- * @param control Points to the current context.runtime.control
- * @param stash Points to the current context.runtime.stash
- * @param isPrelude Whether the program we are running is the prelude
- * @returns A special break object if the program is interrupted by a breakpoint;
- * else the top value of the stash. It is usually the return value of the program.
+ * The primary loop of the explicit control evaluator. Returns a special break object if a breakpoint interrupts the
+ * program; else the top value of the stash, usually the return value of the program.
  */
 function runCSEMachine(
   context: Context,
@@ -286,7 +251,7 @@ function runCSEMachine(
     isPrelude,
   );
 
-  // Done intentionally as the state is not needed
+  // The state is not needed.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   for (const _ of eceState) {
   }
@@ -305,40 +270,33 @@ export function* generateCSEMachineStateStream(
   context.runtime.break = false;
   context.runtime.nodes = [];
 
-  // steps: number of steps completed
   let steps = 0;
 
   let command = control.peek();
 
-  // Push first node to be evaluated into context.
   // The typeguard is there to guarantee that we are pushing a node (which should always be the case)
   if (command !== undefined && isNode(command)) {
     context.runtime.nodes.unshift(command);
   }
 
   while (command !== undefined) {
-    // Return to capture a snapshot of the control and stash after the target step count is reached
+    // Capture a snapshot of the control and stash once the target step count is reached.
     if (!isPrelude && steps === envSteps) {
       yield { stash, control, steps };
       return;
     }
-    // Step limit reached, stop further evaluation
     if (!isPrelude && steps === stepLimit) {
       break;
     }
 
     if (isNode(command) && command.type === 'DebuggerStatement') {
-      // steps += 1
-
-      // Record debugger step if running for the first time
       if (envSteps === -1) {
         context.runtime.breakpointSteps.push(steps);
       }
     }
 
     if (!isPrelude && envChanging(command)) {
-      // command is evaluated on the next step
-      // Hence, next step will change the environment
+      // The command is evaluated on the next step, which will change the environment.
       context.runtime.changepointSteps.push(steps + 1);
     }
 
@@ -349,18 +307,14 @@ export function* generateCSEMachineStateStream(
 
       callEvaluator(command, context, control, stash, isPrelude);
       if (context.runtime.break && context.runtime.debuggerOn) {
-        // We can put this under isNode since context.runtime.break
-        // will only be updated after a debugger statement and so we will
-        // run into a node immediately after.
-        // With the new evaluator, we don't return a break
-        // return new CSEBreak()
+        // Under isNode because context.runtime.break only changes after a debugger statement, which is
+        // followed immediately by a node.
       }
     } else if (isInstr(command)) {
-      // Command is an instruction
       callEvaluator(command, context, control, stash, isPrelude);
     }
 
-    // Push undefined into the stack if both control and stash is empty
+    // Both empty: push undefined.
     if (control.isEmpty() && stash.isEmpty()) {
       stash.push(undefined);
     }
@@ -425,24 +379,18 @@ type CommandEvaluators = {
   [K in InstrType]?: CmdEvaluator<InstrTypeToInstr<K>>;
 };
 
-/**
- * Dictionary of functions which handle the logic for the response of the three registers of
- * the CSE machine to each ControlItem.
- */
+/** How the three registers of the machine respond to each ControlItem. */
 const cmdEvaluators: CommandEvaluators = {
   /**
    * Statements
    */
   BlockStatement({ command, context, control }) {
-    // To restore environment after block ends
-    // If there is an env instruction on top of the stack, or if there are no declarations
-    // we do not need to push another one
-    // The no declarations case is handled at the transform stage, so no blockStatement node without declarations should end up here.
+    // Restores the environment after the block ends. Not needed when an env instruction is already on top (the
+    // no-declarations case is handled at the transform stage, so no such block gets here).
     const next = control.peek();
 
-    // Push ENVIRONMENT instruction if needed - if next control stack item
-    // exists and is not an environment instruction, OR the control only contains
-    // environment indepedent items
+    // Push ENVIRONMENT if the next control item exists and is not an environment instruction, or the control only
+    // contains environment independent items.
     if (
       next &&
       !(isInstr(next) && next.instrType === InstrType.ENVIRONMENT) &&
@@ -455,7 +403,6 @@ const cmdEvaluators: CommandEvaluators = {
     declareFunctionsAndVariables(context, command, environment);
     pushEnvironment(context, environment);
 
-    // Push block body as statement sequence
     const seq = ast.statementSequence(command.body, command.loc);
     control.push(seq);
   },
@@ -473,8 +420,7 @@ const cmdEvaluators: CommandEvaluators = {
   },
 
   ExpressionStatement({ command, context, control, stash, isPrelude }) {
-    // Fast forward to the expression
-    // If not the next step will look like it's only removing ';'
+    // Fast forward to the expression; otherwise the next step looks like it only removes ';'.
     callEvaluator(command.expression, context, control, stash, isPrelude);
   },
 
@@ -484,8 +430,7 @@ const cmdEvaluators: CommandEvaluators = {
     const test = command.test!;
     const update = command.update!;
 
-    // Loop control variable present
-    // Refer to JavaScript §3 specifications https://docs.sourceacademy.org/javascript/javascript_3.pdf
+    // Loop control variable present; see the JavaScript §3 specification https://docs.sourceacademy.org/javascript/javascript_3.pdf
     if (init.type === 'VariableDeclaration' && init.kind === 'let') {
       const { id } = getSourceVariableDeclaration(init);
       control.push(
@@ -548,7 +493,6 @@ const cmdEvaluators: CommandEvaluators = {
   },
 
   FunctionDeclaration({ command, control }) {
-    // Function declaration desugared into constant declaration.
     const lambdaExpression = ast.blockArrowFunction(
       command.params as es.Identifier[],
       command.body,
@@ -569,9 +513,8 @@ const cmdEvaluators: CommandEvaluators = {
   ImportDeclaration() {},
 
   Program({ command, context, control, isPrelude }) {
-    // After execution of a program, the current environment might be a local one.
-    // This can cause issues (for example, during execution of consecutive REPL programs)
-    // This piece of code will reset the current environment to either a global one, a program one or a prelude one.
+    // After a program the current environment may be a local one, which breaks consecutive REPL programs. Reset it
+    // to the global, program or prelude environment.
     while (
       currentEnvironment(context).name !== 'global' &&
       currentEnvironment(context).name !== 'programEnvironment' &&
@@ -594,17 +537,14 @@ const cmdEvaluators: CommandEvaluators = {
     }
 
     if (command.body.length === 1) {
-      // If program only consists of one statement, unwrap outer block
       control.push(...handleSequence(command.body));
     } else {
-      // Push block body as statement sequence
       const seq = ast.statementSequence(command.body as es.Statement[], command.loc);
       control.push(seq);
     }
   },
 
   ReturnStatement({ command, control }) {
-    // Push return argument onto control as well as Reset Instruction to clear to ignore all statements after the return.
     const next = control.peek();
     if (next && isInstr(next) && next.instrType === InstrType.MARKER) {
       control.pop();
@@ -618,11 +558,9 @@ const cmdEvaluators: CommandEvaluators = {
 
   StatementSequence({ command, context, control, stash, isPrelude }) {
     if (command.body.length === 1) {
-      // If sequence only consists of one statement, evaluate it immediately
       const next = command.body[0];
       callEvaluator(next, context, control, stash, isPrelude);
     } else {
-      // unpack and push individual nodes in body
       control.push(...handleSequence(command.body));
     }
     return;
@@ -688,7 +626,6 @@ const cmdEvaluators: CommandEvaluators = {
   },
 
   CallExpression({ command, control }) {
-    // Push application instruction, function arguments and function onto control.
     control.push(instr.appInstr(command.arguments.length, command));
     for (let index = command.arguments.length - 1; index >= 0; index--) {
       control.push(command.arguments[index]);
@@ -742,13 +679,11 @@ const cmdEvaluators: CommandEvaluators = {
    */
   [InstrType.APPLICATION]({ command, context, control, stash }) {
     checkStackOverFlow(context, control);
-    // Get function arguments from the stash
     const args: Value[] = [];
     for (let index = 0; index < command.numOfArgs; index++) {
       args.unshift(stash.pop());
     }
 
-    // Get function from the stash
     const func: Closure | Function = stash.pop();
 
     if (!(func instanceof Closure || func instanceof Function)) {
@@ -756,17 +691,13 @@ const cmdEvaluators: CommandEvaluators = {
     }
 
     if (func instanceof Closure) {
-      // Check for number of arguments mismatch error
       checkNumberOfArguments(context, func, args, command.srcNode);
 
       const next = control.peek();
 
-      // Push ENVIRONMENT instruction if needed - if next control stack item
-      // exists and is not an environment instruction, OR the control only contains
-      // environment indepedent items
-      // if the current language is a scheme language, don't avoid the environment instruction
-      // as schemers like using the REPL, and that always assumes that the environment is reset
-      // to the main environment.
+      // Push ENVIRONMENT if the next control item exists and is not an environment instruction, or the control only
+      // contains environment independent items. A scheme language never skips it: the REPL there assumes the
+      // environment is reset to the main one.
       if (
         next &&
         !(isInstr(next) && next.instrType === InstrType.ENVIRONMENT) &&
@@ -775,8 +706,7 @@ const cmdEvaluators: CommandEvaluators = {
         control.push(instr.envInstr(currentEnvironment(context), command.srcNode));
       }
 
-      // Create environment for function parameters if the function isn't nullary.
-      // Name the environment if the function call expression is not anonymous
+      // A non-nullary function gets an environment for its parameters, named unless the call is anonymous.
       if (args.length > 0) {
         const environment = createEnvironment(context, func, args, command.srcNode);
         pushEnvironment(context, environment);
@@ -784,9 +714,8 @@ const cmdEvaluators: CommandEvaluators = {
         context.runtime.environments.unshift(func.environment);
       }
 
-      // Streams Visualisation:
-      // If CALL0, push the nullary fn to pendingStreamFnStack
-      // (to map which nullary fn produces which pairs; for nested nullary fn)
+      // Streams visualisation: push a nullary fn to pendingStreamFnStack, to map which nullary fn produces which pairs
+      // (for nested nullary fns).
       if (func.node.params.length === 0) {
         context.pendingStreamFnStack.push([
           func.id,
@@ -794,7 +723,6 @@ const cmdEvaluators: CommandEvaluators = {
         ]);
       }
 
-      // Handle special case if function is simple
       if (isSimpleFunction(func.node)) {
         // Closures convert ArrowExpressionStatements to BlockStatements
         const block = func.node.body as es.BlockStatement;
@@ -802,7 +730,6 @@ const cmdEvaluators: CommandEvaluators = {
         control.push(returnStatement.argument ?? ast.identifier('undefined', returnStatement.loc));
       } else {
         if (control.peek()) {
-          // push marker if control not empty
           control.push(instr.markerInstr(command.srcNode));
         }
         control.push(func.node.body);
@@ -811,8 +738,7 @@ const cmdEvaluators: CommandEvaluators = {
       return;
     }
 
-    // Value is a built-in function
-    // Directly stash result of applying pre-built functions without the CSE machine.
+    // A built-in function: stash its result directly, without the CSE machine.
     try {
       const line = command.srcNode.loc?.start?.line ?? -1;
       const col = command.srcNode.loc?.start?.column ?? -1;
@@ -830,11 +756,9 @@ const cmdEvaluators: CommandEvaluators = {
         });
       }
 
-      // Recursively adds `environment` and `id` properties to any arrays created,
-      // and also adds them to the heap starting from the arrays that are more deeply nested.
+      // Recursively adds `environment` and `id` to any arrays created, and adds them to the heap, deepest first.
       const attachEnvToResult = (value: any) => {
-        // Built-in functions don't instantly create arrays with circular references, so
-        // there is no need to keep track of visited arrays.
+        // Built-in functions do not create circular arrays, so visited arrays need no tracking.
         if (isArray(value) && !isEnvArray(value)) {
           for (const item of value) {
             attachEnvToResult(item);
@@ -855,16 +779,14 @@ const cmdEvaluators: CommandEvaluators = {
     const array = stash.pop();
 
     try {
-      // Check if the index is legal
       rttc.checkoutofRange(command.srcNode, index, context.chapter);
 
-      // Check if left-hand side is array
       rttc.checkArray(command.srcNode, array, context.chapter);
     } catch (error) {
       handleRuntimeError(context, error);
     }
 
-    // Check if index is out-of-bounds with array, in which case, returns undefined as per spec
+    // Out of bounds: undefined, as per the specification.
     if (index >= array.length) {
       stash.push(undefined);
     } else {
@@ -913,7 +835,6 @@ const cmdEvaluators: CommandEvaluators = {
   [InstrType.BRANCH]({ command, context, control, stash }) {
     const test = stash.pop();
 
-    // Check if test condition is a boolean
     try {
       rttc.checkIfStatement(command.srcNode, test, context.chapter);
     } catch (error) {
@@ -938,12 +859,10 @@ const cmdEvaluators: CommandEvaluators = {
   [InstrType.BREAK]({ command, control }) {
     const next = control.pop() as ControlItem;
     if (isInstr(next) && next.instrType === InstrType.BREAK_MARKER) {
-      // Encountered break mark, stop popping
     } else if (isInstr(next) && next.instrType === InstrType.ENVIRONMENT) {
       control.push(command);
       control.push(next); // Let instruction evaluate to restore env
     } else {
-      // Continue popping from control by pushing same instruction on control
       control.push(command);
     }
   },
@@ -953,12 +872,10 @@ const cmdEvaluators: CommandEvaluators = {
   [InstrType.CONTINUE]({ command, control }) {
     const next = control.pop() as ControlItem;
     if (isInstr(next) && next.instrType === InstrType.CONTINUE_MARKER) {
-      // Encountered continue mark, stop popping
     } else if (isInstr(next) && next.instrType === InstrType.ENVIRONMENT) {
       control.push(command);
       control.push(next); // Let instruction evaluate to restore env
     } else {
-      // Continue popping from control by pushing same instruction on control
       control.push(command);
     }
   },
@@ -966,7 +883,6 @@ const cmdEvaluators: CommandEvaluators = {
   [InstrType.CONTINUE_MARKER]() {},
 
   [InstrType.ENVIRONMENT]({ command, context }) {
-    // Restore environment
     while (currentEnvironment(context).id !== command.env.id) {
       popEnvironment(context);
     }
@@ -975,7 +891,6 @@ const cmdEvaluators: CommandEvaluators = {
   [InstrType.FOR]({ command, context, control, stash }) {
     const test = stash.pop();
 
-    // Check if test condition is a boolean
     try {
       rttc.checkIfStatement(command.srcNode, test, context.chapter);
     } catch (error) {
@@ -991,7 +906,6 @@ const cmdEvaluators: CommandEvaluators = {
         control.push(instr.contMarkerInstr(command.srcNode));
       }
       if (!valueProducing(command.body)) {
-        // if loop body is not value-producing, insert undefined expression statement
         control.push(ast.identifier('undefined', command.body.loc));
       }
       control.push(command.body);
@@ -1004,7 +918,6 @@ const cmdEvaluators: CommandEvaluators = {
   },
 
   [InstrType.RESET]({ command, control }) {
-    // Keep pushing reset instructions until marker is found.
     const cmdNext: ControlItem | undefined = control.pop();
     if (cmdNext && (!isInstr(cmdNext) || cmdNext.instrType !== InstrType.MARKER)) {
       control.push(instr.resetInstr(command.srcNode));
@@ -1014,23 +927,20 @@ const cmdEvaluators: CommandEvaluators = {
   [InstrType.SPREAD]({ command, context, control, stash }) {
     const array = stash.pop();
 
-    // Check if right-hand side is array
     try {
       rttc.checkArray(command.srcNode, array, context.chapter);
     } catch (error) {
       handleRuntimeError(context, error);
     }
 
-    // spread array
     for (let i = 0; i < array.length; i++) {
       stash.push(array[i]);
     }
 
-    // update call instr above
     const cont = control.getStack();
     const size = control.size();
     for (let i = size - 1; i >= 0; i--) {
-      // guaranteed at least one call instr above, because spread is not allowed inside arrays
+      // At least one call instr is above: spread is not allowed inside arrays.
       if ((cont[i] as AppInstr).instrType === InstrType.APPLICATION) {
         (cont[i] as AppInstr).numOfArgs += array.length - 1;
         break; // only the nearest call instruction above
@@ -1051,7 +961,6 @@ const cmdEvaluators: CommandEvaluators = {
   [InstrType.WHILE]({ command, context, control, stash }) {
     const test = stash.pop();
 
-    // Check if test condition is a boolean
     try {
       rttc.checkIfStatement(command.srcNode, test, context.chapter);
     } catch (error) {
@@ -1065,7 +974,6 @@ const cmdEvaluators: CommandEvaluators = {
         control.push(instr.contMarkerInstr(command.srcNode));
       }
       if (!valueProducing(command.body)) {
-        // if loop body is not value-producing, insert undefined expression statement
         control.push(ast.identifier('undefined', command.body.loc));
       }
       control.push(command.body);
