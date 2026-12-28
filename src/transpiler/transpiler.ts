@@ -100,10 +100,7 @@ export function evallerReplacer(
   );
 }
 
-/**
- * The places that hold an expression can also hold `super` or a private name according to estree,
- * but Source has no classes.
- */
+// estree also allows `super` or a private name in these places, but Source has no classes.
 function asExpression(node: es.Expression | es.Super | es.PrivateIdentifier): es.Expression {
   assert(node.type !== 'Super' && node.type !== 'PrivateIdentifier', 'Source has no classes');
   return node;
