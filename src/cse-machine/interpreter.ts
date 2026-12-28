@@ -493,11 +493,7 @@ const cmdEvaluators: CommandEvaluators = {
   },
 
   FunctionDeclaration({ command, control }) {
-    const lambdaExpression = ast.blockArrowFunction(
-      command.params as es.Identifier[],
-      command.body,
-      command.loc,
-    );
+    const lambdaExpression = ast.blockArrowFunction(command.params, command.body, command.loc);
     const lambdaDeclaration = ast.constantDeclaration(
       command.id!.name,
       lambdaExpression,

@@ -11,6 +11,7 @@ import {
   getImportedName,
   getSourceVariableDeclaration,
 } from '../utils/ast/helpers';
+import assert from '../utils/assert';
 import { isNamespaceSpecifier, isVariableDeclaration } from '../utils/ast/typeGuards';
 import { simple } from '../utils/ast/walkers';
 import {
@@ -99,6 +100,12 @@ export function evallerReplacer(
   );
 }
 
+// estree also allows `super` or a private name in these places, but Source has no classes.
+function asExpression(node: es.Expression | es.Super | es.PrivateIdentifier): es.Expression {
+  assert(node.type !== 'Super' && node.type !== 'PrivateIdentifier', 'Source has no classes');
+  return node;
+}
+
 function generateFunctionsToStringMap(program: es.Program) {
   const map: Map<Node, string> = new Map();
   simple(program, {
@@ -117,20 +124,17 @@ function transformFunctionDeclarationsToArrowFunctions(
   functionsToStringMap: Map<Node, string>,
 ) {
   simple(program, {
-    FunctionDeclaration(node: es.VariableDeclaration) {
-      const { id, params, body, loc } = node as es.FunctionDeclaration & es.VariableDeclaration;
-      node.type = 'VariableDeclaration';
-      node = node;
-      const asArrowFunction = create.blockArrowFunction(params as es.Identifier[], body, loc);
+    FunctionDeclaration(node: es.FunctionDeclaration) {
+      const { id, params, body, loc } = node;
+      const asArrowFunction = create.blockArrowFunction(params, body, loc);
       functionsToStringMap.set(asArrowFunction, functionsToStringMap.get(node)!);
-      node.declarations = [
-        {
-          type: 'VariableDeclarator',
-          id,
-          init: asArrowFunction,
-        },
-      ];
-      node.kind = 'const';
+      // In place, as the parent refers to this object.
+      const declaration: es.VariableDeclaration = {
+        type: 'VariableDeclaration',
+        kind: 'const',
+        declarations: [{ type: 'VariableDeclarator', id, init: asArrowFunction }],
+      };
+      Object.assign(node, declaration);
     },
   });
 }
@@ -219,7 +223,6 @@ function transformReturnStatementsToAllowProperTailCalls(program: es.Program) {
           expression.loc,
         );
       case 'CallExpression':
-        expression = expression;
         const { line, column } = (expression.loc ?? UNKNOWN_LOCATION).start;
         const source = expression.loc?.source ?? null;
         const functionName =
@@ -229,9 +232,9 @@ function transformReturnStatementsToAllowProperTailCalls(program: es.Program) {
 
         return create.objectExpression([
           create.property('isTail', create.literal(true)),
-          create.property('function', expression.callee as es.Expression),
+          create.property('function', asExpression(expression.callee)),
           create.property('functionName', create.literal(functionName)),
-          create.property('arguments', create.arrayExpression(args as es.Expression[])),
+          create.property('arguments', create.arrayExpression(args)),
           create.property('line', create.literal(line)),
           create.property('column', create.literal(column)),
           create.property('source', create.literal(source)),
@@ -249,8 +252,8 @@ function transformReturnStatementsToAllowProperTailCalls(program: es.Program) {
       node.argument = transformLogicalExpression(node.argument!);
     },
     ArrowFunctionExpression(node: es.ArrowFunctionExpression) {
-      if (node.expression) {
-        node.body = transformLogicalExpression(node.body as es.Expression);
+      if (node.body.type !== 'BlockStatement') {
+        node.body = transformLogicalExpression(node.body);
       }
     },
   });
@@ -274,18 +277,15 @@ function transformCallExpressionsToCheckIfFunction(
       const { line, column } = (node.loc ?? UNKNOWN_LOCATION).start;
       const source = node.loc?.source ?? null;
       const args = node.arguments;
-      const callee = node.callee as es.Expression;
 
-      // `node.arguments` is typed `(Expression | SpreadElement)[]`, wider than `mutateTo*CallExpression`'s
-      // `Expression[]`, but Source's grammar never puts a spread element in call-argument position.
       const wrappedArgs = [
-        callee,
+        asExpression(node.callee),
         create.literal(line),
         create.literal(column),
         create.literal(source),
         globalIds.native,
         ...args,
-      ] as es.Expression[];
+      ];
 
       if (isAsync) {
         create.mutateToAwaitCallExpression(
@@ -311,13 +311,20 @@ function transformSomeExpressionsToCheckIfBoolean(program: es.Program, globalIds
   ) {
     const { line, column } = (node.loc ?? UNKNOWN_LOCATION).start;
     const source = node.loc?.source ?? null;
-    const test = node.type === 'LogicalExpression' ? 'left' : 'test';
-    (node as any)[test] = create.callExpression(globalIds.boolOrErr, [
-      (node as any)[test],
-      create.literal(line),
-      create.literal(column),
-      create.literal(source),
-    ]);
+    const check = (value: es.Expression) =>
+      create.callExpression(globalIds.boolOrErr, [
+        value,
+        create.literal(line),
+        create.literal(column),
+        create.literal(source),
+      ]);
+
+    if (node.type === 'LogicalExpression') {
+      node.left = check(node.left);
+    } else if (node.test) {
+      // Only a `for` can be without a test, and Source requires one.
+      node.test = check(node.test);
+    }
   }
 
   simple(program, {
@@ -342,8 +349,7 @@ function transformUnaryAndBinaryOperationsToFunctionCalls(
       create.mutateToCallExpression(node, globalIds.binaryOp, [
         create.literal(operator),
         create.literal(chapter),
-        // `left` is `Expression | PrivateIdentifier`; private-in is not valid in Source.
-        left as es.Expression,
+        asExpression(left),
         right,
         create.literal(line),
         create.literal(column),
@@ -365,20 +371,22 @@ function transformUnaryAndBinaryOperationsToFunctionCalls(
   });
 }
 
-function getComputedProperty(computed: boolean, property: es.Expression): es.Expression {
-  return computed ? property : create.literal((property as es.Identifier).name);
+function getComputedProperty({ computed, property }: es.MemberExpression): es.Expression {
+  if (computed) return asExpression(property);
+  assert(property.type === 'Identifier', 'A property that is not computed must be a name');
+  return create.literal(property.name);
 }
 
 function transformPropertyAssignment(program: es.Program, globalIds: NativeIds) {
   simple(program, {
     AssignmentExpression(node: es.AssignmentExpression) {
       if (node.left.type === 'MemberExpression') {
-        const { object, property, computed, loc } = node.left;
+        const { object, loc } = node.left;
         const { line, column } = (loc ?? UNKNOWN_LOCATION).start;
         const source = loc?.source ?? null;
         create.mutateToCallExpression(node, globalIds.setProp, [
-          object as es.Expression,
-          getComputedProperty(computed, property as es.Expression),
+          asExpression(object),
+          getComputedProperty(node.left),
           node.right,
           create.literal(line),
           create.literal(column),
@@ -392,13 +400,14 @@ function transformPropertyAssignment(program: es.Program, globalIds: NativeIds) 
 function transformPropertyAccess(program: es.Program, globalIds: NativeIds) {
   simple(program, {
     MemberExpression(node: es.MemberExpression) {
-      const { object, property, computed, loc } = node;
+      const { object, loc } = node;
+      const property = getComputedProperty(node);
       const { line, column } = (loc ?? UNKNOWN_LOCATION).start;
       const source = loc?.source ?? null;
 
       create.mutateToCallExpression(node, globalIds.getProp, [
-        object as es.Expression,
-        getComputedProperty(computed, property as es.Expression),
+        asExpression(object),
+        property,
         create.literal(line),
         create.literal(column),
         create.literal(source),
@@ -540,7 +549,7 @@ function transpileToSource(
     create.memberExpression(globalIds.native, 'loadedModules'),
   );
 
-  program.body = (importNodes as es.Program['body']).concat(otherNodes);
+  program.body = [...importNodes, ...otherNodes];
 
   // Must run on the still-flat statement list, as in sync mode: it seeds the tracking of names already declared by
   // earlier chunks. Async mode still populates it even though a name an async-mode chunk itself declares does not
@@ -559,6 +568,7 @@ function transpileToSource(
   // `await` at the top level (only calls inside the function bodies do, and marking those functions `async` makes that
   // legal), while wrapping it would make `map`, `filter`, ... invisible to every later chunk. A user chunk's own
   // declarations accept that limitation; the prelude's cannot.
+  // The preprocessor has removed the exports, so what is not an import is a statement.
   const otherStatements = otherNodes as es.Statement[];
   const lastStatements =
     isAsync && !isPrelude
@@ -569,7 +579,7 @@ function transpileToSource(
     ...getDeclarationsToAccessTranspilerInternals(globalIds),
     evallerReplacer(globalIds.native, usedIdentifiers),
     create.expressionStatement(create.identifier('undefined')),
-    ...(importNodes as es.Statement[]),
+    ...importNodes,
     ...lastStatements,
   ];
 
@@ -640,7 +650,7 @@ function transpileToFullJS(
     create.memberExpression(create.identifier(NATIVE_STORAGE_ID), 'loadedModules'),
   );
 
-  program.body = (importNodes as es.Program['body']).concat(otherNodes);
+  program.body = [...importNodes, ...otherNodes];
   getFunctionDeclarationNamesInProgram(program).forEach(id =>
     context.nativeStorage.previousProgramsIdentifiers.add(id),
   );
@@ -650,8 +660,8 @@ function transpileToFullJS(
   const transpiledProgram: es.Program = create.program([
     evallerReplacer(create.identifier(NATIVE_STORAGE_ID), new Set()),
     create.expressionStatement(create.identifier('undefined')),
-    ...(importNodes as es.Statement[]),
-    ...(otherNodes as es.Statement[]),
+    ...importNodes,
+    ...otherNodes,
   ]);
 
   const sourceMap = new SourceMapGenerator({ file: 'source' });
