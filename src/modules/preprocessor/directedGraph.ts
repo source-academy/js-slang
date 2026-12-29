@@ -94,78 +94,63 @@ export class DirectedGraph {
   }
 
   /**
-   * Finds a cycle of nodes in the directed graph. This operates on the
-   * invariant that any nodes left over with a non-zero in-degree after
-   * Kahn's algorithm has been run is part of a cycle.
+   * Finds a cycle of nodes in the directed graph. After Kahn's algorithm,
+   * every cycle consists solely of nodes with non-zero in-degree, though
+   * non-cycle nodes reachable from a cycle also retain non-zero in-degree.
+   * A depth-first search over nodes with non-zero in-degree skips dead-end
+   * downstream nodes and returns the first true cycle found.
    *
    * @param inDegrees The number of edges coming into each node after
    *                  running Kahn's algorithm.
    */
   private findCycle(inDegrees: Map<string, number>): string[] {
-    // First, we pick any arbitrary node that is part of a cycle as our
-    // starting node.
-    let startingNodeInCycle: string | null = null;
-    for (const [node, inDegree] of inDegrees) {
-      if (inDegree !== 0) {
-        startingNodeInCycle = node;
-        break;
-      }
-    }
-    // By the invariant stated above, it is impossible that the starting
-    // node cannot be found. The lack of a starting node implies that
-    // all nodes have an in-degree of 0 after running Kahn's algorithm.
-    // This in turn implies that Kahn's algorithm was able to find a
-    // valid topological ordering & that the graph contains no cycles.
-    assert(
-      startingNodeInCycle !== null,
-      'There are no cycles in this graph. This should never happen.',
-    );
+    const visited = new Set<string>();
+    const pathIndex = new Map<string, number>();
+    const path: string[] = [];
 
-    const cycle = [startingNodeInCycle];
-    // Then, we keep picking arbitrary nodes with non-zero in-degrees until
-    // we pick a node that has already been picked.
-    while (true) {
-      const currentNode = cycle[cycle.length - 1];
+    const dfs = (node: string): string[] | null => {
+      pathIndex.set(node, path.length);
+      path.push(node);
 
-      const neighbours = this.adjacencyList.get(currentNode);
+      const neighbours = this.adjacencyList.get(node);
       if (neighbours === undefined) {
         throw this.differentKeysError;
       }
-      // By the invariant stated above, it is impossible that any node
-      // on the cycle has an in-degree of 0 after running Kahn's algorithm.
-      // An in-degree of 0 implies that the node is not part of a cycle,
-      // which is a contradiction since the current node was picked because
-      // it is part of a cycle.
-      assert(
-        neighbours.size > 0,
-        `Node '${currentNode}' has no incoming edges. This should never happen.`,
-      );
 
-      let nextNodeInCycle: string | null = null;
       for (const neighbour of neighbours) {
-        if (inDegrees.get(neighbour) !== 0) {
-          nextNodeInCycle = neighbour;
+        if (inDegrees.get(neighbour) === 0) {
+          continue;
+        }
+        const cycleStart = pathIndex.get(neighbour);
+        if (cycleStart !== undefined) {
+          return [...path.slice(cycleStart), neighbour];
+        }
+        if (!visited.has(neighbour)) {
+          const cycle = dfs(neighbour);
+          if (cycle !== null) {
+            return cycle;
+          }
+        }
+      }
+
+      path.pop();
+      pathIndex.delete(node);
+      visited.add(node);
+      return null;
+    };
+
+    let foundCycle: string[] | null = null;
+    for (const [node, inDegree] of inDegrees) {
+      if (inDegree !== 0 && !visited.has(node)) {
+        foundCycle = dfs(node);
+        if (foundCycle !== null) {
           break;
         }
       }
-      // By the invariant stated above, if the current node is part of a cycle,
-      // then one of its neighbours must also be part of the same cycle. This
-      // is because a cycle contains at least 2 nodes.
-      assert(
-        nextNodeInCycle !== null,
-        `None of the neighbours of node '${currentNode}' are part of the same cycle. This should never happen.`,
-      );
-
-      // If the next node we pick is already part of the cycle,
-      // we drop all elements before the first instance of the
-      // next node and return the cycle.
-      const nextNodeIndex = cycle.indexOf(nextNodeInCycle);
-      const isNodeAlreadyInCycle = nextNodeIndex !== -1;
-      cycle.push(nextNodeInCycle);
-      if (isNodeAlreadyInCycle) {
-        return cycle.slice(nextNodeIndex);
-      }
     }
+
+    assert(foundCycle !== null, 'There are no cycles in this graph. This should never happen.');
+    return foundCycle;
   }
 
   /**
