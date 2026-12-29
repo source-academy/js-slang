@@ -1,7 +1,6 @@
 on:
   push:
     branches:
-      - master
       - main
 
 # This workflow does not write with the built-in token (see the pull request that added this); read is enough.
