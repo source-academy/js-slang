@@ -287,6 +287,29 @@ describe(preprocessFileImports, () => {
     );
   });
 
+  it('returns CircularImportError when entrypoint imports a cycle without being part of it', async () => {
+    const files: Record<string, string> = {
+      '/program.js': `
+        import { a } from "./a.js";
+        a;
+      `,
+      '/a.js': `
+        import { b } from "./b.js";
+        export const a = b;
+      `,
+      '/b.js': `
+        import { a } from "./a.js";
+        export const b = a;
+      `,
+    };
+    await preprocessFileImports(wrapFiles(files), '/program.js', actualContext, {
+      shouldAddFileName: true,
+    });
+    expect(parseError(actualContext.errors)).toMatch(
+      /^Circular import detected: ('\/a\.js' -> '\/b\.js' -> '\/a\.js'|'\/b\.js' -> '\/a\.js' -> '\/b\.js')\.$/,
+    );
+  });
+
   it('returns CircularImportError if there are circular imports - verbose', async () => {
     const files: Record<string, string> = {
       '/a.js': `

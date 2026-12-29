@@ -89,6 +89,35 @@ describe('Topological ordering', () => {
     ]).toContainEqual(topologicalOrderResult.firstCycleFound);
   });
 
+  it('returns the cycle when a dead-end node is downstream of the cycle', () => {
+    const graph = new DirectedGraph();
+    graph.addEdge('A', 'C');
+    graph.addEdge('A', 'B');
+    graph.addEdge('B', 'A');
+
+    const topologicalOrderResult = graph.getTopologicalOrder();
+    expect(topologicalOrderResult.isValidTopologicalOrderFound).toBe(false);
+    expect([
+      ['A', 'B', 'A'],
+      ['B', 'A', 'B'],
+    ]).toContainEqual(topologicalOrderResult.firstCycleFound);
+  });
+
+  it('returns the cycle when a chain of non-cycle nodes hangs off the cycle', () => {
+    const graph = new DirectedGraph();
+    graph.addEdge('C', 'D');
+    graph.addEdge('A', 'C');
+    graph.addEdge('A', 'B');
+    graph.addEdge('B', 'A');
+
+    const topologicalOrderResult = graph.getTopologicalOrder();
+    expect(topologicalOrderResult.isValidTopologicalOrderFound).toBe(false);
+    expect([
+      ['A', 'B', 'A'],
+      ['B', 'A', 'B'],
+    ]).toContainEqual(topologicalOrderResult.firstCycleFound);
+  });
+
   it('returns an empty array when the graph has no nodes', () => {
     const graph = new DirectedGraph();
 
