@@ -26,7 +26,8 @@ import {
 const DEFAULT_ENTRYPOINT = '/program.js';
 
 /**
- * Runs Source §1–4 under Conductor, on js-slang's transpiler.
+ * Runs JavaScript §1–4 under Conductor, on js-slang's transpiler, and Full JavaScript, on
+ * `fullJSRunner`, which has no async mode: what follows about that is true of §1–4 only.
  *
  * `evaluateChunk` is the only thing implemented here: as of conductor 0.8.3 `BasicEvaluator`
  * already owns the REPL loop, emits `RunnerStatus.EVAL_READY`/`RUNNING`/`ERROR` around each chunk,
@@ -74,8 +75,8 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
    * lifetime, forcing every subsequent chunk onto the async transpilation path. */
   private hasEverLoadedAModule = false;
 
-  /** Registered only for §2+ — `draw_data` doesn't exist as a builtin below that, so there's no
-   * reason to register the plugin or have the host fetch its web bundle for a §1 user. */
+  // Registered for §2+ and Full JavaScript: `draw_data` is not a builtin of §1, so there's no
+  // reason to register the plugin or have the host fetch its web bundle for a §1 user.
   private readonly dataVisualizerPlugin?: SourceDataVisualizerRunnerPlugin;
 
   /** Every `set_timeout(f, t)` call still outstanding (see #2025), so `clear_all_timeout()` can
