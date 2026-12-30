@@ -391,7 +391,7 @@ export const setVariable = (
         environment.head[name] === UNASSIGNED_CONST ||
         environment.head[name] === UNASSIGNED_LET
       ) {
-        break;
+        return handleRuntimeError(context, new errors.UnassignedVariableError(name, node));
       }
       const descriptors = Object.getOwnPropertyDescriptors(environment.head);
       if (descriptors[name].writable) {

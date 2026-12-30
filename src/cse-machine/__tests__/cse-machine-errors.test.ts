@@ -1067,5 +1067,27 @@ test('Shadowed variables may not be assigned to until declared in the current sc
   test();
   `,
     optionEC3,
-  ).toEqual('Line 3: Name variable not declared.');
+  ).toEqual('Line 3: Name variable declared later in current scope but not yet assigned');
+});
+
+test('Assignment before a let declaration in the same scope reports the temporal dead zone', () => {
+  return expectParsedError(
+    stripIndent`
+    x = 2;
+    let x = 1;
+    x;
+    `,
+    optionEC3,
+  ).toEqual('Line 1: Name x declared later in current scope but not yet assigned');
+});
+
+test('Assignment before a const declaration still reports a constant assignment', () => {
+  return expectParsedError(
+    stripIndent`
+    x = 2;
+    const x = 1;
+    x;
+    `,
+    optionEC3,
+  ).toEqual('Line 1: Cannot assign new value to constant x.');
 });

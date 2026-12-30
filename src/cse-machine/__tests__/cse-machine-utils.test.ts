@@ -2,7 +2,17 @@ import { parse } from 'acorn';
 import type { BlockStatement } from 'estree';
 import { describe, expect, test } from 'vitest';
 import { ACORN_PARSE_OPTIONS } from '../../constants';
-import { hasBreakStatement, hasContinueStatement, hasReturnStatement } from '../utils';
+import { UnassignedVariableError } from '../../errors/errors';
+import { Chapter } from '../../langs';
+import { mockContext } from '../../utils/testing/mocks';
+import {
+  currentEnvironment,
+  declareIdentifier,
+  hasBreakStatement,
+  hasContinueStatement,
+  hasReturnStatement,
+  setVariable,
+} from '../utils';
 
 type TestCase = [desc: string, code: string, expected: boolean];
 
@@ -130,5 +140,30 @@ describe(hasReturnStatement, () => {
 
     if (statement.type !== 'FunctionDeclaration') throw new Error();
     expect(hasReturnStatement(statement.body as BlockStatement)).toEqual(expected);
+  });
+});
+
+describe(setVariable, () => {
+  test.each(['let', 'const'] as const)('rejects an unassigned %s binding', kind => {
+    const {
+      body: [declaration, statement],
+    } = parse(`${kind} x = 1; x = 2;`, ACORN_PARSE_OPTIONS);
+    if (
+      declaration.type !== 'VariableDeclaration' ||
+      statement.type !== 'ExpressionStatement' ||
+      statement.expression.type !== 'AssignmentExpression'
+    ) {
+      throw new Error('Expected a declaration and an assignment');
+    }
+
+    const assignment = statement.expression;
+    const context = mockContext(Chapter.SOURCE_3);
+    const environment = currentEnvironment(context);
+    declareIdentifier(context, 'x', declaration, environment, kind === 'const');
+    const unassigned = environment.head.x;
+
+    expect(() => setVariable(context, 'x', 2, assignment)).toThrow(UnassignedVariableError);
+    expect(context.errors).toEqual([expect.any(UnassignedVariableError)]);
+    expect(environment.head.x).toBe(unassigned);
   });
 });
