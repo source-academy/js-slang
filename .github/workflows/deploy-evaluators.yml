@@ -51,6 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           for name in \
+            FullJSEvaluator \
             SourceEvaluator1 SourceEvaluator2 SourceEvaluator3 SourceEvaluator4 \
             SourceCseEvaluator3 SourceCseEvaluator4 \
             SourceStepperEvaluator1 SourceStepperEvaluator2
