@@ -104,7 +104,6 @@ export function findDeclarationNode(program: Node, identifier: Identifier): Node
   return undefined;
 }
 
-/** The name that a parameter binds: that of a rest parameter is in its argument. */
 function bindingOf(param: Pattern): Identifier {
   return (param.type === 'RestElement' ? param.argument : param) as Identifier;
 }
