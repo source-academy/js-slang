@@ -1,5 +1,3 @@
-// \texttt{list.js START} \begin{lstlisting}
-
 /**
  * **primitive**; makes a pair whose head (first component) is <CODE>x</CODE>
  * and whose tail (second component) is <CODE>y</CODE>; time: <CODE>Θ(1)</CODE>, space: <CODE>Θ(1)</CODE>.
@@ -389,5 +387,3 @@ function $accumulate(f, initial, xs, cont) {
  * @returns {value} xs, the first argument value
  */
 function display_list(xs, s) {}
-
-// \end{lstlisting} // \texttt{list.js END}
