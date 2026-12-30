@@ -143,16 +143,6 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
    * Captures the host's entrypoint name, so the file js-slang is asked to run is the one the host
    * actually named rather than a constant invented here. It is the map key and the entrypoint
    * argument below; `validateFilePath` and the module preprocessor's resolution both key off it.
-   *
-   * It deliberately does *not* reach reported errors. `runFiles` defaults
-   * `shouldAddFileName` to `Object.keys(files).length > 1` (`src/index.ts:258`), and this evaluator
-   * always passes exactly one file, so the linker parses without `sourceFile` and
-   * `error.location.source` stays undefined — meaning `toConductorError` renders `1:3: ...` rather
-   * than `/program.js:1:3: ...`. That is the wanted behaviour while there is only ever one file:
-   * js-slang's own default exists precisely to keep a redundant filename off every single-file
-   * diagnostic. When this evaluator grows real multi-file support (local imports, folder mode) it
-   * should pass `shouldAddFileName: true` at the same time, because then the filename genuinely
-   * disambiguates.
    */
   override async evaluateFile(fileName: string, fileContent: string): Promise<Value> {
     this.entrypoint = fileName;
@@ -200,6 +190,13 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
     );
   }
 
+  private importsAFile(chunk: string): boolean {
+    const program = parse(chunk, createContext(this.chapter));
+    return !!program?.body.some(
+      node => node.type === 'ImportDeclaration' && /^[./]/.test(String(node.source.value)),
+    );
+  }
+
   async evaluateChunk(chunk: string): Promise<Value> {
     const path = this.entrypoint;
     try {
@@ -207,7 +204,12 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
       // Run press — without this, rows from an earlier REPL entry keep accumulating into this one's.
       this.dataVisualizerPlugin?.resetRun();
       this.warnIfDebuggerStatement(chunk);
-      const result = await runFiles({ [path]: chunk }, path, this.context, {
+      // The chunk is the entrypoint's text; the files that it imports are the host's
+      const fileGetter = async (filePath: string) =>
+        filePath === path ? chunk : this.conductor.requestFile(filePath);
+      const result = await runFiles(fileGetter, path, this.context, {
+        // Which file an error is in matters only once there is more than one
+        shouldAddFileName: this.importsAFile(chunk),
         // See this class's doc on modules: forced on from the first chunk that ever imports
         // anything, and stays on — a later chunk may reference what that one bound.
         forceAsyncTranspile: this.hasEverLoadedAModule,
