@@ -53,6 +53,12 @@ describe('FullJSEvaluator', () => {
     expect(promise).not.toContain('done');
   });
 
+  test('writes an object without a prototype', async () => {
+    const { run, errors } = setUp();
+    expect(await run('Object.create(null);')).toBe('{}');
+    expect(errors).toEqual([]);
+  });
+
   test('sends a result that can be posted to the host', async () => {
     const { evaluator } = setUp();
     const result = await evaluator.evaluateChunk('(function f() {});');

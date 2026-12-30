@@ -15,7 +15,6 @@ const chapterKeywords: Partial<Record<Chapter, readonly string[]>> = {
   [Chapter.SOURCE_3]: ['while', 'for', 'break', 'continue', 'let'],
 };
 
-/** Full JavaScript has all of the language. */
 const fullJSKeywords = [
   'async',
   'await',

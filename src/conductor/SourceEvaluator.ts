@@ -198,7 +198,6 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
     );
   }
 
-  /** What is sent to the host as the result of a chunk whose value is `value`. */
   protected toResult(value: Value): Value {
     return value;
   }
@@ -301,12 +300,10 @@ export class FullJSEvaluator extends SourceEvaluatorBase {
     super(conductor, Chapter.FULL_JS);
   }
 
-  /**
-   * A value is sent written out, as `display` writes it: it may be a function or an object that
-   * cannot be posted to the host, and a promise that is returned as it is would be awaited. A host
-   * quotes a string, but shows a `String` object as written.
-   */
   protected override toResult(value: Value): Value {
+    // Written out, as `display` writes it: the value may be a function or an object that cannot be
+    // posted to the host, and a promise that is returned as it is would be awaited. A host quotes
+    // a string, but shows a `String` object as written.
     return new String(stringify(value));
   }
 }
