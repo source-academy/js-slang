@@ -9,6 +9,7 @@ const rollupBin = createRequire(import.meta.url).resolve('rollup/dist/bin/rollup
 
 // Keep in sync with the exports in src/conductor/index.ts.
 const allTargets = [
+  'FullJSEvaluator',
   'SourceEvaluator1',
   'SourceEvaluator2',
   'SourceEvaluator3',
