@@ -1,4 +1,5 @@
 import {
+  type AnalysisHover,
   type AnalysisPosition,
   type AnalysisRange,
   type AutoCompleteEntry,
@@ -67,10 +68,7 @@ export default class AutoCompletePlugin extends BaseAutoCompleteRunnerPlugin {
     return declaration ? toRange(declaration) : null;
   }
 
-  hover(
-    code: string,
-    position: AnalysisPosition,
-  ): { range: AnalysisRange; docHTML: string } | null {
+  override hover(code: string, position: AnalysisPosition): AnalysisHover | null {
     const identifier = findUndeclaredName(code, toSourcePosition(position));
     if (!identifier) return null;
     const docHTML = getDocumentation(identifier.name, this.chapter);

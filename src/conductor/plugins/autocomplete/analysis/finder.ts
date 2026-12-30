@@ -5,6 +5,7 @@ import type {
   FunctionDeclaration,
   Identifier,
   ImportSpecifier,
+  Pattern,
   SourceLocation,
   VariableDeclarator,
 } from 'estree';
@@ -65,7 +66,7 @@ export function findDeclarationNode(program: Node, identifier: Identifier): Node
         if (node.id && node.id.name === identifier.name) {
           declarations.push(node.id);
         } else if (containsNode(node, identifier)) {
-          const param = node.params.find(n => (n as Identifier).name === identifier.name);
+          const param = node.params.map(bindingOf).find(n => n.name === identifier.name);
           if (param) {
             declarations.push(param);
           } else {
@@ -75,7 +76,7 @@ export function findDeclarationNode(program: Node, identifier: Identifier): Node
       },
       ArrowFunctionExpression(node: ArrowFunctionExpression, state: any, callback: any) {
         if (containsNode(node, identifier)) {
-          const param = node.params.find(n => (n as Identifier).name === identifier.name);
+          const param = node.params.map(bindingOf).find(n => n.name === identifier.name);
           if (param) {
             declarations.push(param);
           } else {
@@ -101,6 +102,11 @@ export function findDeclarationNode(program: Node, identifier: Identifier): Node
   }
 
   return undefined;
+}
+
+/** The name that a parameter binds: that of a rest parameter is in its argument. */
+function bindingOf(param: Pattern): Identifier {
+  return (param.type === 'RestElement' ? param.argument : param) as Identifier;
 }
 
 function containsNode(nodeOuter: Node, nodeInner: Node): boolean {

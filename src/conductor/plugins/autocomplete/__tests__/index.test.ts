@@ -89,11 +89,11 @@ describe('AutoCompletePlugin', () => {
       return { plugin, sent, deliver: (message: unknown) => deliver!(message) };
     }
 
-    test('announces that it provides all three analyses', () => {
+    test('announces that it provides all four analyses', () => {
       expect(makeAnalysingPlugin().sent).toEqual([
         {
           type: 'capabilities',
-          capabilities: { occurrences: true, definition: true, scope: true },
+          capabilities: { occurrences: true, definition: true, scope: true, hover: true },
         },
       ]);
     });
@@ -207,7 +207,6 @@ describe('AutoCompletePlugin', () => {
   });
 
   describe('hover', () => {
-    /** Hovers over the character after the `|` marker. */
     function hover(code: string, chapter = Chapter.SOURCE_2) {
       const [source, line, character] = withCursor(code);
       return makePlugin(chapter).hover(source, { line: line - 1, character });
@@ -224,6 +223,8 @@ describe('AutoCompletePlugin', () => {
       ['a name that the program declares', 'const head = 1; he|ad;'],
       ['a function that the program declares', 'function head(x) { return x; } he|ad(1);'],
       ['a parameter', 'const f = head => he|ad;'],
+      ['a rest parameter', 'const f = (...head) => he|ad;'],
+      ['a rest parameter of a function', 'function f(x, ...head) { return he|ad; }'],
       ['the position just after the name', 'head|(xs);'],
       ['a name of a later chapter', 'stream_t|ail(s);'],
       ['a string', '"he|ad";'],
