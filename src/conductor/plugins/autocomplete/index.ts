@@ -12,10 +12,15 @@ import { parse as acornLooseParse } from 'acorn-loose';
 
 import { ACORN_PARSE_OPTIONS } from '../../../constants';
 import type { Chapter } from '../../../langs';
-import { findDeclaration, getAllOccurrencesInScope, getScope } from './analysis';
+import {
+  findDeclaration,
+  findUndeclaredName,
+  getAllOccurrencesInScope,
+  getScope,
+} from './analysis';
 import { toRange, toSourcePosition } from './analysis/protocol';
 import sourceMode from './mode';
-import { getNames } from './resolver';
+import { getDocumentation, getNames } from './resolver';
 
 export default class AutoCompletePlugin extends BaseAutoCompleteRunnerPlugin {
   private readonly chapter: Chapter;
@@ -60,6 +65,16 @@ export default class AutoCompletePlugin extends BaseAutoCompleteRunnerPlugin {
   override definition(code: string, position: AnalysisPosition): AnalysisRange | null {
     const declaration = findDeclaration(code, toSourcePosition(position));
     return declaration ? toRange(declaration) : null;
+  }
+
+  hover(
+    code: string,
+    position: AnalysisPosition,
+  ): { range: AnalysisRange; docHTML: string } | null {
+    const identifier = findUndeclaredName(code, toSourcePosition(position));
+    if (!identifier) return null;
+    const docHTML = getDocumentation(identifier.name, this.chapter);
+    return docHTML ? { range: toRange(identifier.loc!), docHTML } : null;
   }
 
   override scope(code: string, position: AnalysisPosition): AnalysisRange[] {

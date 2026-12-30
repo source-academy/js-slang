@@ -205,4 +205,31 @@ describe('AutoCompletePlugin', () => {
       expect(plugin.occurrences('', { line: 0, character: 0 })).toEqual([]);
     });
   });
+
+  describe('hover', () => {
+    /** Hovers over the character after the `|` marker. */
+    function hover(code: string, chapter = Chapter.SOURCE_2) {
+      const [source, line, character] = withCursor(code);
+      return makePlugin(chapter).hover(source, { line: line - 1, character });
+    }
+
+    test('documents a library name', () => {
+      expect(hover('const x = he|ad(xs);')).toEqual({
+        range: { start: { line: 0, character: 10 }, end: { line: 0, character: 14 } },
+        docHTML: expect.stringContaining('<h4>head('),
+      });
+    });
+
+    test.each([
+      ['a name that the program declares', 'const head = 1; he|ad;'],
+      ['a function that the program declares', 'function head(x) { return x; } he|ad(1);'],
+      ['a parameter', 'const f = head => he|ad;'],
+      ['the position just after the name', 'head|(xs);'],
+      ['a name of a later chapter', 'stream_t|ail(s);'],
+      ['a string', '"he|ad";'],
+      ['an unknown name', 'fo|o;'],
+    ])('shows nothing for %s', (_, code) => {
+      expect(hover(code)).toBeNull();
+    });
+  });
 });
