@@ -1,7 +1,7 @@
 import { type AutoCompleteEntry, CompletionItemKind } from '@sourceacademy/common-autocomplete';
 import type es from 'estree';
 
-import type { Chapter } from '../../../langs';
+import { Chapter } from '../../../langs';
 import { fullAncestor } from '../../../utils/ast/walkers';
 import arrayJSON from './builtins/array.json';
 import listJSON from './builtins/list.json';
@@ -164,6 +164,8 @@ function getQueryAt(doc: string, pos: number): string {
 }
 
 function getBuiltins(chapter: Chapter): (typeof miscJSON)[number][] {
+  // Full JavaScript predeclares what JavaScript §4 does
+  if (chapter === Chapter.FULL_JS) return getBuiltins(Chapter.SOURCE_4);
   const symbols = [...miscJSON, ...mathJSON];
   if (chapter >= 2) symbols.push(...listJSON);
   if (chapter >= 3) symbols.push(...streamJSON, ...arrayJSON, ...pairmutatorJSON, ...timingJSON);

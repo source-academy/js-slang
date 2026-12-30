@@ -5,6 +5,7 @@ import { ModuleLoaderRunnerPlugin } from '@sourceacademy/runner-module-loader';
 import createContext from '../createContext';
 import { Chapter } from '../langs';
 import { runFiles } from '../runner';
+import { stringify } from '../utils/stringify';
 import { parse } from '../parser/parser';
 import type { SourceError } from '../errors/base';
 import type { Context, Value } from '../types';
@@ -25,7 +26,8 @@ import {
 const DEFAULT_ENTRYPOINT = '/program.js';
 
 /**
- * Runs Source §1–4 under Conductor, on js-slang's transpiler.
+ * Runs JavaScript §1–4 under Conductor, on js-slang's transpiler, and Full JavaScript, on
+ * `fullJSRunner`, which has no async mode: what follows about that is true of §1–4 only.
  *
  * `evaluateChunk` is the only thing implemented here: as of conductor 0.8.3 `BasicEvaluator`
  * already owns the REPL loop, emits `RunnerStatus.EVAL_READY`/`RUNNING`/`ERROR` around each chunk,
@@ -73,8 +75,8 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
    * lifetime, forcing every subsequent chunk onto the async transpilation path. */
   private hasEverLoadedAModule = false;
 
-  /** Registered only for §2+ — `draw_data` doesn't exist as a builtin below that, so there's no
-   * reason to register the plugin or have the host fetch its web bundle for a §1 user. */
+  // Registered for §2+ and Full JavaScript: `draw_data` is not a builtin of §1, so there's no
+  // reason to register the plugin or have the host fetch its web bundle for a §1 user.
   private readonly dataVisualizerPlugin?: SourceDataVisualizerRunnerPlugin;
 
   /** Every `set_timeout(f, t)` call still outstanding (see #2025), so `clear_all_timeout()` can
@@ -94,7 +96,7 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
       asInterfacableEvaluator(this, this.dataHandler),
     );
 
-    if (chapter >= Chapter.SOURCE_2) {
+    if (chapter >= Chapter.SOURCE_2 || chapter === Chapter.FULL_JS) {
       this.dataVisualizerPlugin = conductor.registerPlugin(SourceDataVisualizerRunnerPlugin);
       conductor.hostLoadPlugin(DATA_VISUALIZER_DIRECTORY_ID);
     }
@@ -197,13 +199,18 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
     );
   }
 
+  protected toResult(value: Value): Value {
+    return value;
+  }
+
   async evaluateChunk(chunk: string): Promise<Value> {
     const path = this.entrypoint;
     try {
       // The Conductor-era equivalent of the old frontend's DataVisualizer.clearWithData() on every
       // Run press — without this, rows from an earlier REPL entry keep accumulating into this one's.
       this.dataVisualizerPlugin?.resetRun();
-      this.warnIfDebuggerStatement(chunk);
+      // Full JavaScript runs `debugger;` as the browser does
+      if (this.chapter !== Chapter.FULL_JS) this.warnIfDebuggerStatement(chunk);
       // The chunk is the entrypoint's text; the files that it imports are the host's
       const fileGetter = async (filePath: string) =>
         filePath === path ? chunk : this.conductor.requestFile(filePath);
@@ -233,7 +240,7 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
         Object.keys(this.context.nativeStorage.loadedModules).length > 0;
 
       this.reportErrors();
-      return result.status === 'finished' ? result.value : undefined;
+      return result.status === 'finished' ? this.toResult(result.value) : undefined;
     } catch (e) {
       // runFiles is not expected to throw — it reports through context.errors — so
       // anything landing here is a bug in js-slang or a host failure. Report whatever we have.
@@ -285,5 +292,19 @@ export class SourceEvaluator3 extends SourceEvaluatorBase {
 export class SourceEvaluator4 extends SourceEvaluatorBase {
   constructor(conductor: IRunnerPlugin) {
     super(conductor, Chapter.SOURCE_4);
+  }
+}
+
+/** All of JavaScript, run by the browser's engine, with what JavaScript §4 predeclares. */
+export class FullJSEvaluator extends SourceEvaluatorBase {
+  constructor(conductor: IRunnerPlugin) {
+    super(conductor, Chapter.FULL_JS);
+  }
+
+  protected override toResult(value: Value): Value {
+    // Written out, as `display` writes it: the value may be a function or an object that cannot be
+    // posted to the host, and a promise that is returned as it is would be awaited. A host quotes
+    // a string, but shows a `String` object as written.
+    return new String(stringify(value));
   }
 }
