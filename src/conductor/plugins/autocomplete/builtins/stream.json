@@ -98,7 +98,7 @@
   {
     "name": "stream_reverse",
     "title": "stream_reverse(xs) -> stream",
-    "description": "Returns stream <CODE>xs</CODE> in reverse\norder. Iterative process.\nThe process is iterative, but consumes space <CODE>Omega(n)</CODE>\nbecause of the result stream.\nLazy? No: <CODE>stream_reverse</CODE>\nforces the exploration of the entire stream",
+    "description": "Returns stream <CODE>xs</CODE> in reverse\norder. Iterative process.\nThe process is iterative, but consumes space <CODE>Ω(n)</CODE>\nbecause of the result stream.\nLazy? No: <CODE>stream_reverse</CODE>\nforces the exploration of the entire stream",
     "meta": "func"
   },
   {
