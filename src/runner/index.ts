@@ -133,28 +133,42 @@ export async function sourceFilesRunner(
 /**
  * Evaluates the files in the context. Everything that runs Source in this process goes through
  * here: the Conductor evaluators and the tests.
+ *
+ * `files` are the files by path, or, where they are not all known, a function that gets the one at
+ * a path. With a function, errors name their file only if `shouldAddFileName` says so.
  */
 export async function runFiles(
-  files: Partial<Record<string, string>>,
+  files: Partial<Record<string, string>> | FileGetter,
   entrypointFilePath: string,
   context: Context,
   options: RecursivePartial<IOptions> = {},
 ): Promise<Result> {
-  for (const filePath in files) {
-    const filePathError = validateFilePath(filePath);
-    if (filePathError !== null) {
-      context.errors.push(filePathError);
-      return { status: 'error', context };
+  let fileGetter: FileGetter;
+  if (typeof files === 'function') {
+    fileGetter = async filePath => {
+      const filePathError = validateFilePath(filePath);
+      if (filePathError !== null) throw filePathError;
+      return files(filePath);
+    };
+  } else {
+    for (const filePath in files) {
+      const filePathError = validateFilePath(filePath);
+      if (filePathError !== null) {
+        context.errors.push(filePathError);
+        return { status: 'error', context };
+      }
     }
+    fileGetter = filePath => Promise.resolve(files[filePath]);
   }
 
   const { result, verboseErrors } = await sourceFilesRunner(
-    p => Promise.resolve(files[p]),
+    fileGetter,
     entrypointFilePath,
     context,
     {
       ...options,
-      shouldAddFileName: options.shouldAddFileName ?? Object.keys(files).length > 1,
+      shouldAddFileName:
+        options.shouldAddFileName ?? (typeof files !== 'function' && Object.keys(files).length > 1),
     },
   );
   setVerboseErrors(verboseErrors);
