@@ -66,6 +66,20 @@ test('Adds CircularImportError and returns undefined when imports are circular',
   expect(error).toBeInstanceOf(CircularImportError);
 });
 
+test('Reports a cycle that the entrypoint only imports', async () => {
+  const [error] = await expectError(
+    {
+      '/a.js': `import { b } from "./b.js";`,
+      '/b.js': `import { a } from "./a.js";`,
+      '/program.js': `import { a } from "./a.js";`,
+    },
+    '/program.js',
+  );
+
+  expect(error).toBeInstanceOf(CircularImportError);
+  expect((error as CircularImportError).filePathsInCycle).not.toContain('/program.js');
+});
+
 test.todo('Longer cycle causes also causes CircularImportError', async () => {
   const [error] = await expectError(
     {
