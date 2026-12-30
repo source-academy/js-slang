@@ -89,6 +89,45 @@ describe('Topological ordering', () => {
     ]).toContainEqual(topologicalOrderResult.firstCycleFound);
   });
 
+  // A node that a cycle leads to is left over by Kahn's algorithm without being on a cycle
+  it.each([
+    [
+      'added before the cycle',
+      [
+        ['A', 'Z'],
+        ['A', 'B'],
+        ['B', 'A'],
+      ],
+    ],
+    [
+      'added after the cycle',
+      [
+        ['A', 'B'],
+        ['B', 'A'],
+        ['A', 'Z'],
+        ['Z', 'Y'],
+      ],
+    ],
+    [
+      'added first of all',
+      [
+        ['Z', 'Y'],
+        ['A', 'Z'],
+        ['A', 'B'],
+        ['B', 'A'],
+      ],
+    ],
+  ])('finds the cycle when nodes that follow it are %s', (_, edges) => {
+    const graph = new DirectedGraph();
+    for (const [from, to] of edges) graph.addEdge(from, to);
+
+    const topologicalOrderResult = graph.getTopologicalOrder();
+    expect([
+      ['A', 'B', 'A'],
+      ['B', 'A', 'B'],
+    ]).toContainEqual(topologicalOrderResult.firstCycleFound);
+  });
+
   it('returns an empty array when the graph has no nodes', () => {
     const graph = new DirectedGraph();
 
