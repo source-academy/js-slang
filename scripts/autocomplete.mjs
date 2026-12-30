@@ -27,7 +27,7 @@ const repoRoot = pathlib.join(__dirname, '..')
 
 /** Every `docs/lib/*.js` file that's part of Source §1-4's own builtin surface — not `auxiliary.js`
  * (internal `__access_export__`-style module-loader plumbing, never student-facing), or
- * `ev3.js`/`parsetreetypes.js`/`empty.js` (EV3 hardware and jsdoc scaffolding, not part of any
+ * `parsetreetypes.js`/`empty.js` (jsdoc scaffolding, not part of any
  * Source chapter). Order matches `scripts/docs.mjs`'s own per-chapter `libs` lists. */
 const libFiles = [
   'misc.js',
