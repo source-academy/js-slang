@@ -2,6 +2,22 @@
 
 How to build and test is in the [README](../README.md); this page is for people who work on the code.
 
+## How a program runs
+
+`runFiles` in `src/runner/index.ts` takes the files of a program through these steps.
+
+* **Parsing** (`src/parser/`). Each chapter is a subset of JavaScript. `src/parser/source/syntax.ts` lists the syntax tree nodes with the first chapter that allows each.
+* **Imports and exports** (`src/modules/preprocessor/`). Source modules are loaded, and the program's own files are combined into one program; see below.
+* **Running**, by one of two runners (`src/runner/sourceRunner.ts`):
+  * the **transpiler** (`src/transpiler/`) rewrites the program into JavaScript and evaluates it natively. The rewriting adds what JavaScript does not give: operators, conditions and calls check their operands (`src/utils/operators.ts`), and calls in tail position are returned to a loop instead of growing the stack.
+  * the **CSE machine** (`src/cse-machine/`) evaluates the syntax tree step by step, with a *control* (the nodes and instructions still to be evaluated), a *stash* (intermediate values) and a tree of *environments*. The frontend's CSE Machine visualisation is drawn from them.
+
+The **stepper** (`src/stepper/`), which shows evaluation by substitution, is described in [its README](../src/stepper/README.md).
+
+### A program of several files
+
+A file that another file imports becomes a function that takes what that file imports and returns what it exports. The preprocessor calls these functions in topological order of the imports, in a single program, so that the runners need to know nothing about files. Circular imports are an error. Which forms of `import` and `export` a chapter allows is set in `syntax.ts`, like the rest of the syntax.
+
 ## Trying a change in a local Source Academy
 
 js-slang has no command-line REPL: it runs as [Conductor](https://github.com/source-academy/conductor) evaluators, which the frontend loads at run time from the URL in the [language directory](https://github.com/source-academy/language-directory).
