@@ -2,16 +2,14 @@ import type { IRunnerPlugin } from '@sourceacademy/conductor/runner';
 
 /**
  * Per-run settings the host serves as a virtual `/__run_config__` file, fetched through
- * `IRunnerPlugin.requestFile` — Conductor has no dedicated message type for either field, and
+ * `IRunnerPlugin.requestFile` — Conductor has no dedicated message type for it, and
  * `requestFile` is its only generic inbound channel.
  *
  * The frontend already writes this on every run; see
  * `frontend/src/commons/sagas/WorkspaceSaga/helpers/evalCode.ts`, which sends
- * `{ stepLimit, breakpointLines }`.
+ * `{ breakpointLines }`.
  */
 export interface RunConfig {
-  /** The user's "Step Limit" control, used as the cap on how many snapshots are collected. */
-  stepLimit?: number;
   /** 1-indexed editor lines carrying a gutter breakpoint. */
   breakpointLines?: number[];
 }
@@ -22,8 +20,7 @@ export interface RunConfig {
  * of steps for a recursive program, whose expression grows with the recursion (measured for
  * `function f(n) { return n === 0 ? 0 : 1 + f(n - 1); } f(100000);`: 1000 steps are 15 MB once
  * serialised, 5000 steps are 323 MB and take five seconds). A student who wants to see less presses
- * Stop, and the steps so far are kept. The host's `stepLimit`, while it still sends one, is a
- * lower cap.
+ * Stop, and the steps so far are kept.
  */
 export const STEPPER_STEP_CAP = 3000;
 
@@ -32,8 +29,7 @@ export const STEPPER_STEP_CAP = 3000;
  * and for the same reason (a snapshot holds the control, the stash and the environments, which grow
  * with the recursion or the data). Measured on programs of 1,000,000 steps cut at the cap: 2500
  * snapshots serialise to 83 MB for a deep recursion, 113 MB for building a long list and 27 MB for a
- * loop of constant size; 5000 to 278, 400 and 54 MB, taking up to three seconds. The host's
- * `stepLimit`, while it still sends one, is a lower cap.
+ * loop of constant size; 5000 to 278, 400 and 54 MB, taking up to three seconds.
  */
 export const CSE_STEP_CAP = 2500;
 

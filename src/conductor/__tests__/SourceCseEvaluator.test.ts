@@ -97,16 +97,6 @@ describe('SourceCseEvaluator', () => {
     expect(snapshotCalls[0].breakpointSteps!.length).toBeGreaterThan(0);
   });
 
-  test('the host step limit caps what is sent', async () => {
-    const { plugin, snapshotCalls, ends } = fakeConductor({ stepLimit: 12 });
-    await new SourceCseEvaluator3(plugin).evaluateChunk(
-      'let i = 0;\nwhile (i < 100) {\n  i = i + 1;\n}\ni;',
-    );
-    expect(snapshotCalls.flatMap(call => call.snapshots).length).toBe(12);
-    // A run that the limit cut off says so, and why.
-    expect(ends).toEqual([{ status: 'cut-off', reason: 'the limit of 12 steps was reached' }]);
-  });
-
   describe('streaming', () => {
     const LOOP = (n: number) => `let i = 0;\nwhile (i < ${n}) {\n  i = i + 1;\n}\ni;`;
 
@@ -120,19 +110,13 @@ describe('SourceCseEvaluator', () => {
       expect(ends).toEqual([{ status: 'complete' }]);
     });
 
-    test("without a host limit, a long run is cut off at the evaluator's own cap", async () => {
+    test("a long run is cut off at the evaluator's cap, and says why", async () => {
       const { plugin, snapshotCalls, ends } = fakeConductor();
       await new SourceCseEvaluator3(plugin).evaluateChunk(LOOP(100000));
       expect(snapshotCalls.flatMap(call => call.snapshots).length).toBe(CSE_STEP_CAP);
       expect(ends).toEqual([
         { status: 'cut-off', reason: `the limit of ${CSE_STEP_CAP} steps was reached` },
       ]);
-    });
-
-    test('a host limit above the cap does not raise it', async () => {
-      const { plugin, snapshotCalls } = fakeConductor({ stepLimit: 10 * CSE_STEP_CAP });
-      await new SourceCseEvaluator3(plugin).evaluateChunk(LOOP(100000));
-      expect(snapshotCalls.flatMap(call => call.snapshots).length).toBe(CSE_STEP_CAP);
     });
 
     test('a program that fails keeps the steps up to the failure, ends there, and reports the error', async () => {

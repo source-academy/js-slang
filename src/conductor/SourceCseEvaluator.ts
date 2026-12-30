@@ -140,8 +140,6 @@ abstract class SourceCseEvaluatorBase extends BasicEvaluator {
       this.context.runtime.stash = stash;
 
       const config = await fetchRunConfig(this.conductor);
-      const maxSnapshots = Math.min(config.stepLimit ?? CSE_STEP_CAP, CSE_STEP_CAP);
-
       // Prune the global frame to the names this program touches. js-slang keeps every builtin in
       // the global environment's own head, so an unpruned frame renders the whole standard library
       // — with full source text — above the student's own frame. See cse/usedGlobals.ts and
@@ -157,14 +155,14 @@ abstract class SourceCseEvaluatorBase extends BasicEvaluator {
       // program that fails ends it where it failed, and its error is reported below.
       let end: CseTraceEnd = { status: 'complete' };
       try {
-        const { cutOff } = collectSnapshots(this.context, control, stash, chunk, maxSnapshots, {
+        const { cutOff } = collectSnapshots(this.context, control, stash, chunk, CSE_STEP_CAP, {
           breakpointLines: config.breakpointLines ?? [],
           usedGlobalNames,
           onBatch: (snapshots, breakpointSteps) =>
             this.csePlugin.sendBatch(snapshots, breakpointSteps),
         });
         if (cutOff) {
-          end = { status: 'cut-off', reason: `the limit of ${maxSnapshots} steps was reached` };
+          end = { status: 'cut-off', reason: `the limit of ${CSE_STEP_CAP} steps was reached` };
         }
       } finally {
         this.csePlugin.endRun(end);

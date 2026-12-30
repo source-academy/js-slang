@@ -47,7 +47,6 @@ function fakeConductor(config?: Record<string, unknown>) {
           return new SourceDataVisualizerRunnerPlugin({} as any, [channel]);
         }
         return {
-          setStepLimit: () => {},
           sendSteps: (ast: unknown) => {
             stepCalls.push([ast]);
             return Promise.resolve();

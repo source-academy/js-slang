@@ -23,10 +23,10 @@ describe('fetchRunConfig', () => {
 
   test('prefers the new name when a host serves both', async () => {
     const host = hostWith({
-      '/__run_config__': JSON.stringify({ stepLimit: 5 }),
-      '/__cse_config__': JSON.stringify({ stepLimit: 9 }),
+      '/__run_config__': JSON.stringify({ breakpointLines: [5] }),
+      '/__cse_config__': JSON.stringify({ breakpointLines: [9] }),
     });
-    expect(await fetchRunConfig(host)).toEqual({ stepLimit: 5 });
+    expect(await fetchRunConfig(host)).toEqual({ breakpointLines: [5] });
   });
 
   test('is empty when there is no file, or it is not JSON', async () => {
