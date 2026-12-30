@@ -31,7 +31,7 @@ export type PreprocessResult =
  * is a pair where the head is the default export or null, and the tail is a list
  * of pairs that map from exported names to identifiers.
  *
- * See https://github.com/source-academy/js-slang/wiki/Local-Module-Import-&-Export
+ * See docs/development.md, "A program of several files"
  * for more information.
  *
  * @param files              An object mapping absolute file paths to file content.
