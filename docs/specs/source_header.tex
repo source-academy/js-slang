@@ -31,6 +31,21 @@
    literate={Θ}{{$\Theta$}}1 {Ω}{{$\Omega$}}1
 }
 
+% Typesets a library file, whose comments are written for JSDoc, without their HTML.
+\newcommand{\librarylisting}[1]{{%
+  \lstset{
+    breaklines=true,
+    breakatwhitespace=true,
+    literate={Θ}{{$\Theta$}}1 {Ω}{{$\Omega$}}1
+      {<CODE>}{}0 {</CODE>}{}0
+      {<SUB>1</SUB>}{{\textsubscript{1}}}1
+      {<SUB>2</SUB>}{{\textsubscript{2}}}1
+      {<SUB>n-1</SUB>}{{\textsubscript{n-1}}}3
+      {**primitive**}{{\bfseries primitive}}9
+  }%
+  \lstinputlisting{#1}%
+}}
+
 \pagestyle{myheadings}
 
 % ALIGN EVEN- AND ODD-NUMBERED PAGES.
