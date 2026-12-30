@@ -171,6 +171,15 @@ function getBuiltins(chapter: Chapter): (typeof miscJSON)[number][] {
   return symbols;
 }
 
+const toDocHTML = ({ title, description }: (typeof miscJSON)[number]) =>
+  `<h4>${title}</h4><p>${description}</p>`;
+
+/** The documentation of the library name of the chapter, as autocomplete shows it. */
+export function getDocumentation(name: string, chapter: Chapter): string | null {
+  const builtin = getBuiltins(chapter).find(v => v.name === name);
+  return builtin ? toDocHTML(builtin) : null;
+}
+
 /**
  * Gets the names in scope at the given position in the document, plus matching builtins, prelude
  * functions, and keywords — the js-slang counterpart of py-slang's identically-named `getNames`.
@@ -217,7 +226,7 @@ export function getNames(
     .map(v => ({
       name: v.name,
       meta: v.meta === 'func' ? CompletionItemKind.Function : CompletionItemKind.Variable,
-      docHTML: `<h4>${v.title}</h4><p>${v.description}</p>`,
+      docHTML: toDocHTML(v),
     }))
     .filter(s => isSubsequence(query, s.name))
     .sort((a, b) => a.name.localeCompare(b.name))

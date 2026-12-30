@@ -36,6 +36,19 @@ export function findDeclaration(code: string, loc: SourcePosition): es.SourceLoc
   return findDeclarationNode(program, identifierNode)?.loc ?? null;
 }
 
+/**
+ * The name at `loc` if the code does not declare it, so that it can only be a name of the library.
+ * A position just after the name is not on it.
+ */
+export function findUndeclaredName(code: string, loc: SourcePosition): es.Identifier | null {
+  const program = looseParse(code);
+  const identifierNode = findIdentifierNode(program, loc);
+  if (!identifierNode?.loc || identifierNode.loc.end.column === loc.column) {
+    return null;
+  }
+  return findDeclarationNode(program, identifierNode) ? null : identifierNode;
+}
+
 /** The ranges of the scope of the name that is declared at `loc`; none if `loc` is not a declaration. */
 export function getScope(code: string, loc: SourcePosition): es.SourceLocation[] {
   const program = looseParse(code);
