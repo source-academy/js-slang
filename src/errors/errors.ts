@@ -7,16 +7,6 @@ import { stringify } from '../utils/stringify';
 import { getSourceVariableDeclaration } from '../utils/ast/helpers';
 import { RuntimeSourceError } from './base';
 
-export class InterruptedError extends RuntimeSourceError<Node> {
-  public override explain() {
-    return 'Execution aborted by user.';
-  }
-
-  public override elaborate() {
-    return 'TODO';
-  }
-}
-
 /**
  * General Error type to represent RuntimeErrors that aren't thrown by
  * Source

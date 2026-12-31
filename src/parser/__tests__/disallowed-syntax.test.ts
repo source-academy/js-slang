@@ -1,10 +1,8 @@
-import { describe, test, vi } from 'vitest';
+import { describe, test } from 'vitest';
 import { Chapter } from '../../langs';
 import { stripIndent } from '../../utils/formatters';
 import { expectParsedError, testFailure } from '../../utils/testing';
 import { testWithChapters } from '../../utils/testing/misc';
-
-vi.mock(import('../../modules/loader/loaders'));
 
 test('Cannot leave blank init in for loop', () => {
   return expectParsedError(

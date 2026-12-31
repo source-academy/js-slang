@@ -79,10 +79,7 @@ export default async function parseProgramsAndConstructImportGraph(
       if (!(toPath in sourceModulesToImport)) {
         // we save the first node that tried to load this particular module
         // so we can use it for errors
-        sourceModulesToImport[toPath] = {
-          ...resolveResult,
-          node,
-        };
+        sourceModulesToImport[toPath] = { name: resolveResult.name, node };
       }
 
       return;

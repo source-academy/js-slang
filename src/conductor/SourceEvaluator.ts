@@ -16,10 +16,7 @@ import { registerEditorCommandsPlugin } from './plugins/editorCommands';
 import { SourceDataVisualizerRunnerPlugin } from './dataVisualizer/SourceDataVisualizerRunnerPlugin';
 import { isWarning, toConductorError, unknownToConductorError } from './errors';
 import { asInterfacableEvaluator, SourceDataHandler } from './modules/SourceDataHandler';
-import {
-  conductorManifestImporter,
-  createConductorBundleImporter,
-} from './modules/conductorBundleImporter';
+import { createConductorBundleImporter } from './modules/conductorBundleImporter';
 import { ModuleCalls } from './modules/ModuleCalls';
 
 /** Fallback entrypoint path, used only if the host never names one. js-slang validates file paths
@@ -42,9 +39,8 @@ const DEFAULT_ENTRYPOINT = '/program.js';
  * ## Modules
  *
  * `import` is wired to Conductor module plugins via `createConductorBundleImporter`, plugged into
- * the *existing* legacy preprocessing pipeline (`preprocessFileImports`, reached through
- * `runFiles`) as its `sourceBundleImporter` — see that importer's own doc for why this is
- * the chosen integration point rather than a parallel one. `dataHandler` (`SourceDataHandler`) is the
+ * the preprocessing pipeline (`preprocessFileImports`, reached through `runFiles`) as its
+ * `moduleImporter`. `dataHandler` (`SourceDataHandler`) is the
  * `IDataHandler` a loaded module's values are read through; it is registered as this evaluator's
  * `IInterfacableEvaluator` half via `asInterfacableEvaluator` so `ModuleLoaderRunnerPlugin` can use
  * both halves as one object, exactly mirroring py-slang's own evaluators.
@@ -224,17 +220,7 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
         // See this class's doc on modules: forced on from the first chunk that ever imports
         // anything, and stays on — a later chunk may reference what that one bound.
         forceAsyncTranspile: this.hasEverLoadedAModule,
-        importOptions: {
-          sourceBundleImporter: createConductorBundleImporter(this.dataHandler),
-          // Tabs are a frontend UI concept from the legacy, non-Conductor module panels; Conductor
-          // modules don't have them, and there is nothing for this importer to fetch on their
-          // behalf. Loading them would just fail (or silently fetch nothing) on every import.
-          loadTabs: false,
-          // Without this, module *name resolution* (not loading) still hits the network — see
-          // conductorManifestImporter's own doc for why a permissive stand-in is correct here, not
-          // just convenient for testing.
-          resolverOptions: { manifestImporter: conductorManifestImporter },
-        },
+        importOptions: { moduleImporter: createConductorBundleImporter(this.dataHandler) },
       });
 
       // `loadedModules` reflects only *this* run's own imports (`loadSourceModules` replaces it

@@ -1,12 +1,10 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { parseError } from '../..';
 import { Chapter } from '../../langs';
 import { stripIndent } from '../../utils/formatters';
 import { expectFinishedResult } from '../../utils/testing';
 import { mockContext } from '../../utils/testing/mocks';
 import { parse } from '../parser';
-
-vi.mock(import('../../modules/loader/loaders'));
 
 describe.each([
   [Chapter.SOURCE_1, ''],

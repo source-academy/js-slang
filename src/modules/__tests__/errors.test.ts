@@ -1,26 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { ModuleConnectionError, WrongChapterForModuleError } from '../errors';
 import { ErrorSeverity, ErrorType } from '../../errors/base';
-import { locationDummyNode } from '../../utils/ast/astCreator';
-import { Chapter } from '../../langs';
+import { ModuleNotFoundError } from '../errors';
 
-describe(ModuleConnectionError, () => {
-  const dummy = locationDummyNode(1, 1, null);
-  const error = new ModuleConnectionError(dummy as any);
-
+describe(ModuleNotFoundError, () => {
   test('properties', () => {
-    expect(error.type).toEqual(ErrorType.IMPORT);
-    expect(error.severity).toEqual(ErrorSeverity.ERROR);
-  });
-});
-
-describe(WrongChapterForModuleError, () => {
-  test('properties', () => {
-    const error = new WrongChapterForModuleError('module0', Chapter.SOURCE_3, Chapter.SOURCE_1);
+    const error = new ModuleNotFoundError('module0');
 
     expect(error.type).toEqual(ErrorType.IMPORT);
     expect(error.severity).toEqual(ErrorSeverity.ERROR);
-
-    expect(error.explain()).toEqual('module0 needs at least SOURCE_3, but you are using SOURCE_1');
+    expect(error.explain()).toEqual("Module 'module0' not found.");
   });
 });

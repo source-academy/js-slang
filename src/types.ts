@@ -8,7 +8,7 @@ import type Heap from './cse-machine/heap';
 import type { Control, Stash } from './cse-machine/interpreter';
 import type { SourceError } from './errors/base';
 import type { Chapter, LanguageOptions } from './langs';
-import type { LoadedBundle, ModuleContext } from './modules/moduleTypes';
+import type { LoadedBundle } from './modules/moduleTypes';
 
 /**
  * Defines functions that act as built-ins, but might rely on
@@ -130,13 +130,6 @@ export interface Context<T = any> {
    * Describes the custom language option to be used for evaluation
    */
   languageOptions: LanguageOptions;
-
-  /**
-   * Storage container for module specific information and state
-   */
-  moduleContexts: {
-    [name: string]: ModuleContext;
-  };
 
   /**
    * Programs previously executed in this context

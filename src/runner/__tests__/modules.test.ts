@@ -1,9 +1,7 @@
-import { describe, test, vi } from 'vitest';
+import { describe, test } from 'vitest';
 import { Chapter } from '../../langs';
 import { getChapterName } from '../../utils/misc';
 import { expectFinishedResult } from '../../utils/testing';
-
-vi.mock(import('../../modules/loader/loaders'));
 
 type DescribeCase = [string, Chapter[], string];
 const describeCases: DescribeCase[] = [

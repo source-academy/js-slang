@@ -5,18 +5,17 @@ import { parse } from '../../../parser/parser';
 import { stripIndent } from '../../../utils/formatters';
 import { objectKeys } from '../../../utils/misc';
 import { mockContext } from '../../../utils/testing/mocks';
+import { testModuleImporter } from '../../../utils/testing/moduleImporter';
 import {
   DuplicateImportNameError,
   UndefinedDefaultImportError,
   UndefinedImportError,
   UndefinedNamespaceImportError,
 } from '../../errors';
-import loadSourceModules from '../../loader';
 import type { SourceFiles as Files } from '../../moduleTypes';
 import analyzeImportsAndExports from '../analyzer';
 import parseProgramsAndConstructImportGraph from '../linker';
-
-vi.mock(import('../../loader/loaders'));
+import loadModules from '../loadModules';
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -68,7 +67,7 @@ describe('Test throwing import validation errors', () => {
     }
 
     const { programs, topoOrder, sourceModulesToImport } = importGraphResult;
-    await loadSourceModules(sourceModulesToImport, context, { loadTabs: false });
+    await loadModules(sourceModulesToImport, context, { moduleImporter: testModuleImporter });
 
     analyzeImportsAndExports(programs, entrypointFilePath as string, topoOrder, context, {
       allowUndefinedImports,
@@ -712,19 +711,17 @@ describe('Test throwing DuplicateImportNameErrors', () => {
       const context = mockContext(Chapter.FULL_JS);
       const [entrypointFilePath, ...topoOrder] = objectKeys(programs);
 
-      await loadSourceModules(
+      await loadModules(
         {
           one_module: {
             name: 'one_module',
-            tabs: [],
           },
           another_module: {
             name: 'another_module',
-            tabs: [],
           },
         },
         context,
-        { loadTabs: false },
+        { moduleImporter: testModuleImporter },
       );
 
       const runTest = () =>

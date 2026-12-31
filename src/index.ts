@@ -1,11 +1,9 @@
 import { SourceMapConsumer } from 'source-map';
 
 import createContext from './createContext';
-import { InterruptedError } from './errors/errors';
-import type { Context, ExecutionMethod, Finished, Result, Error as ResultError } from './types';
-import type { ModuleContext, ImportOptions } from './modules/moduleTypes';
+import type { Context, ExecutionMethod, Result } from './types';
+import type { ImportOptions } from './modules/moduleTypes';
 
-import { CSEResultPromise, resumeEvaluate } from './cse-machine/interpreter';
 import type { SourceError } from './errors/base';
 import { getVerboseErrors } from './utils/verboseErrors';
 
@@ -75,19 +73,4 @@ export function parseError(errors: SourceError[], verbose: boolean = getVerboseE
   return errorMessagesArr.join('\n');
 }
 
-export function resume(result: Result): Finished | ResultError | Promise<Result> {
-  if (result.status === 'finished' || result.status === 'error') {
-    return result;
-  }
-  const value = resumeEvaluate(result.context);
-  return CSEResultPromise(result.context, value);
-}
-
-export function interrupt(context: Context) {
-  const globalEnvironment = context.runtime.environments[context.runtime.environments.length - 1];
-  context.runtime.environments = [globalEnvironment];
-  context.runtime.isRunning = false;
-  context.errors.push(new InterruptedError(context.runtime.nodes[0]));
-}
-
-export { Context, createContext, ModuleContext, Result };
+export { Context, createContext, Result };

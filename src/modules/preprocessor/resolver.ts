@@ -1,6 +1,5 @@
 import { posix as posixPath } from 'path';
-import { memoizedGetModuleManifestAsync } from '../loader';
-import type { FileGetter, ManifestImporter, ModuleInfo } from '../moduleTypes';
+import type { FileGetter } from '../moduleTypes';
 import { isSourceModule } from '../utils';
 
 /**
@@ -17,20 +16,14 @@ export interface ImportResolutionOptions {
    * match `./a`, `./a.js` and then `./a.ts`
    */
   extensions: string[] | null;
-
-  /**
-   * Custom importer for the modules manifest. Set to `undefined` to use the default importer.
-   */
-  manifestImporter?: ManifestImporter;
 }
 
 export const defaultResolutionOptions: ImportResolutionOptions = {
   extensions: ['js'],
-  manifestImporter: undefined,
 };
 
 export type ResolverResult =
-  | ({ type: 'source' } & ModuleInfo)
+  | { type: 'source'; name: string }
   | {
       type: 'local';
       absPath: string;
@@ -46,16 +39,9 @@ export default async function resolveFile(
   fileGetter: FileGetter,
   options: Partial<ImportResolutionOptions> = defaultResolutionOptions,
 ): Promise<ResolverResult | undefined> {
+  // Whether there is such a module is for the host to say, when it loads it
   if (isSourceModule(toPath)) {
-    const manifest = await memoizedGetModuleManifestAsync(options.manifestImporter);
-    if (!(toPath in manifest)) return undefined;
-
-    const info = manifest[toPath];
-    return {
-      type: 'source',
-      name: toPath,
-      ...info,
-    };
+    return { type: 'source', name: toPath };
   }
 
   const absPath = posixPath.resolve(fromPath, '..', toPath);
