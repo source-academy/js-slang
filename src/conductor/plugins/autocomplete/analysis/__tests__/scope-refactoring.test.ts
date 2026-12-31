@@ -547,3 +547,31 @@ describe('Renaming an imported name', () => {
     expect(columns(plain, 2, 0)).toEqual(both);
   });
 });
+
+describe('a block whose lines are indented less than its opening line', () => {
+  const body = `function f(b, test) {
+    if (b) {
+        const b = 3;
+    return b * test;
+    } else {
+        const b = 4;
+        return 2 * test;
+    }
+}`;
+  const positions = (code: string, line: number, column: number) =>
+    getAllOccurrencesInScope(code, { line, column }).map(({ start }) => [start.line, start.column]);
+
+  test.each([
+    ['without imports', body, 0],
+    ['after an import', `import { show } from 'rune';\n${body}`, 1],
+  ])('keeps its names, %s', (_, code, offset) => {
+    expect(positions(code, offset + 4, 11)).toEqual([
+      [offset + 3, 14],
+      [offset + 4, 11],
+    ]);
+    expect(positions(code, offset + 1, 11)).toEqual([
+      [offset + 1, 11],
+      [offset + 2, 8],
+    ]);
+  });
+});
