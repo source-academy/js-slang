@@ -1,12 +1,5 @@
-import { beforeEach, expect, it, test, vi } from 'vitest';
-import { memoizedLoadModuleManifestAsync } from '../../loader/loaders';
-import resolveFile, { type ImportResolutionOptions, defaultResolutionOptions } from '../resolver';
-
-vi.mock(import('../../loader/loaders'));
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
+import { expect, it, test } from 'vitest';
+import resolveFile, { type ImportResolutionOptions } from '../resolver';
 
 const resolveModule = (
   fromPath: string,
@@ -14,12 +7,6 @@ const resolveModule = (
   pred: (p: string) => boolean,
   options: ImportResolutionOptions,
 ) => resolveFile(fromPath, toPath, p => Promise.resolve(pred(p) ? '' : undefined), options);
-
-test('If only local imports are used, the module manifest is not loaded', async () => {
-  await resolveModule('/a.js', '/b.js', () => true, defaultResolutionOptions);
-
-  expect(memoizedLoadModuleManifestAsync).toHaveBeenCalledTimes(0);
-});
 
 it('Returns false and resolved path of source file when resolution fails', () => {
   return expect(
@@ -52,22 +39,10 @@ it('Will not resolve if the corresponding options are given as false', () => {
   ).resolves.toBeUndefined();
 });
 
-it('Checks the module manifest when importing source modules', async () => {
-  const result = await resolveModule('/', 'one_module', () => false, {
-    extensions: ['js'],
-  });
-
-  expect(memoizedLoadModuleManifestAsync).toHaveBeenCalledTimes(1);
-  expect(result).toMatchObject({ type: 'source' });
-});
-
-it('Returns false on failing to resolve a source module', async () => {
-  const result = await resolveModule('/', 'unknown_module', () => true, {
-    extensions: ['js'],
-  });
-
-  expect(memoizedLoadModuleManifestAsync).toHaveBeenCalledTimes(1);
-  expect(result).toBeUndefined();
+it('Takes a path that is not relative or absolute for a module', () => {
+  return expect(
+    resolveModule('/', 'unknown_module', () => true, { extensions: ['js'] }),
+  ).resolves.toEqual({ type: 'source', name: 'unknown_module' });
 });
 
 test('Resolving an absolute path from a local module', () => {

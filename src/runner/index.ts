@@ -10,11 +10,6 @@ import { defaultLinkerOptions } from '../modules/preprocessor/linker';
 import { parse } from '../parser/parser';
 import { hasImports } from '../transpiler/transpiler';
 import { validateProgram } from '../validator/validator';
-import {
-  defaultDocsImporter,
-  defaultSourceBundleImporter,
-  defaultSourceTabImporter,
-} from '../modules/loader/importers';
 import type { RecursivePartial } from '../utils/typeUtils';
 import { setVerboseErrors } from '../utils/verboseErrors';
 import runners from './sourceRunner';
@@ -28,10 +23,6 @@ export const DEFAULT_SOURCE_OPTIONS: Readonly<IOptions> = {
   importOptions: {
     ...defaultAnalysisOptions,
     ...defaultLinkerOptions,
-    loadTabs: true,
-    sourceBundleImporter: defaultSourceBundleImporter,
-    sourceTabImporter: defaultSourceTabImporter,
-    docsImporter: defaultDocsImporter,
   },
   shouldAddFileName: null,
   forceAsyncTranspile: false,

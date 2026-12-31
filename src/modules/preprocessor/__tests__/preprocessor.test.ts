@@ -1,5 +1,5 @@
 import type { Program } from 'estree';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import preprocessFileImports from '..';
 import { parseError, type IOptions } from '../../..';
@@ -11,12 +11,10 @@ import {
 } from '../../../stdlib/localImport.prelude';
 import type { RecursivePartial } from '../../../utils/typeUtils';
 import { mockContext } from '../../../utils/testing/mocks';
+import { testModuleImporter } from '../../../utils/testing/moduleImporter';
 import { sanitizeAST } from '../../../utils/testing/sanitizer';
 import { UndefinedImportError } from '../../errors';
-import { memoizedLoadModuleDocsAsync } from '../../loader/loaders';
 import type { SourceFiles } from '../../moduleTypes';
-
-vi.mock(import('../../loader/loaders'));
 
 describe(preprocessFileImports, () => {
   const wrapFiles = (files: SourceFiles) => (p: string) => Promise.resolve(files[p]);
@@ -38,7 +36,10 @@ describe(preprocessFileImports, () => {
       p => Promise.resolve(files[p]),
       entrypointFilePath,
       actualContext,
-      options,
+      {
+        ...options,
+        importOptions: { moduleImporter: testModuleImporter, ...options?.importOptions },
+      },
     );
     if (!preprocResult.ok) {
       throw actualContext.errors[0];
@@ -141,14 +142,6 @@ describe(preprocessFileImports, () => {
   });
 
   it('ignores Source module imports & removes all non-Source module import-related AST nodes in the preprocessed program', async () => {
-    const docsMocked = vi.mocked(memoizedLoadModuleDocsAsync);
-    docsMocked.mockResolvedValueOnce({
-      default: {} as any,
-      a: {} as any,
-      b: {} as any,
-      c: {} as any,
-    });
-
     const files: Record<string, string> = {
       '/a.js': `
         import d, { a, b, c } from "one_module";
@@ -194,17 +187,6 @@ describe(preprocessFileImports, () => {
   });
 
   it('collates Source module imports at the start of the top-level environment of the preprocessed program', async () => {
-    const docsMocked = vi.mocked(memoizedLoadModuleDocsAsync);
-
-    docsMocked.mockResolvedValue({
-      f: {} as any,
-      g: {} as any,
-      h: {} as any,
-      w: {} as any,
-      x: {} as any,
-      y: {} as any,
-      z: {} as any,
-    });
     const files: Record<string, string> = {
       '/a.js': `
         import { b } from "./b.js";

@@ -1,27 +1,4 @@
-import { TimeoutError } from '../errors/timeoutErrors';
-import type { Node } from '../types';
 import { Chapter, type ChapterStrings } from '../langs';
-
-export class PromiseTimeoutError extends TimeoutError {
-  public override explain() {
-    return 'An internal operation timed out while executing.';
-  }
-}
-
-export const timeoutPromise = <T>(promise: Promise<T>, timeout: number, node?: Node) =>
-  new Promise<T>((resolve, reject) => {
-    const timeoutid = setTimeout(() => reject(new PromiseTimeoutError(node)), timeout);
-
-    promise
-      .then(res => {
-        clearTimeout(timeoutid);
-        resolve(res);
-      })
-      .catch(e => {
-        clearTimeout(timeoutid);
-        reject(e);
-      });
-  });
 
 /**
  * Run the mapping function over the items, filtering out any items that

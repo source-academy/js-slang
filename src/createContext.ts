@@ -5,7 +5,6 @@ import Heap from './cse-machine/heap';
 import { GeneralRuntimeError } from './errors/base';
 import { InvalidParameterTypeError } from './errors/rttcErrors';
 import { Chapter, type LanguageOptions } from './langs';
-import { createEmptyModuleContexts } from './modules/utils';
 import * as list from './stdlib/list';
 import { list_to_vector } from './stdlib/list';
 import { listPrelude } from './stdlib/list.prelude';
@@ -145,7 +144,6 @@ export const createEmptyContext = <T>(
     debugger: createEmptyDebugger(),
     nativeStorage: createNativeStorage(),
     languageOptions,
-    moduleContexts: createEmptyModuleContexts(),
     previousPrograms: [],
   };
 };
