@@ -13,7 +13,7 @@ import {
 } from '../utils/ast/helpers';
 import assert from '../utils/assert';
 import { isNamespaceSpecifier, isVariableDeclaration } from '../utils/ast/typeGuards';
-import { simple } from '../utils/ast/walkers';
+import { recursive, simple } from '../utils/ast/walkers';
 import {
   getFunctionDeclarationNamesInProgram,
   getIdentifiersInNativeStorage,
@@ -439,7 +439,12 @@ function getDeclarationsToAccessTranspilerInternals(
   });
 }
 
-export type TranspiledResult = { transpiled: string; sourceMapJson?: RawSourceMap };
+export type TranspiledResult = {
+  transpiled: string;
+  sourceMapJson?: RawSourceMap;
+  /** The code evaluates to a promise of `{ value }`, where `value` is that of the program. */
+  isAsync?: boolean;
+};
 
 /**
  * Dual/async mode cannot rely on `eval()`'s completion-value tracking, which the sync path uses to get the value of the
@@ -626,6 +631,52 @@ function buildAsyncCompletionValueIIFE(
   return create.expressionStatement(create.callExpression(iife, []));
 }
 
+function hasTopLevelAwait(program: es.Program): boolean {
+  let found = false;
+  recursive(program as Node, null, {
+    // What is awaited in a function is not awaited by the chunk
+    Function() {},
+    AwaitExpression() {
+      found = true;
+    },
+    ForOfStatement(node, state, c) {
+      const { await: isAwait, left, right, body } = node as unknown as es.ForOfStatement;
+      found ||= isAwait;
+      for (const child of [left, right, body]) c(child, state);
+    },
+  });
+  return found;
+}
+
+// The evaller goes into the `async` function with the statements, so that later chunks see what
+// this one declares.
+function wrapInAsyncFunction(body: es.Statement[], usedIdentifiers: Set<string>): es.Statement {
+  // There is no completion value to take from a function, so the value is returned by hand
+  const resultId = create.identifier(getUniqueId(usedIdentifiers, 'result'));
+  const statements = [...body];
+  let value: es.Expression = create.identifier('undefined');
+  const declarations = [
+    'VariableDeclaration',
+    'FunctionDeclaration',
+    'ClassDeclaration',
+    'EmptyStatement',
+  ];
+  let last = statements.length - 1;
+  while (last >= 0 && declarations.includes(statements[last].type)) last--;
+  const statement = statements[last];
+  if (statement?.type === 'ExpressionStatement') {
+    statements[last] = create.constantDeclaration(resultId.name, statement.expression);
+    value = resultId;
+  }
+  // In an object, or a value that is a promise would be awaited
+  statements.push(
+    create.returnStatement(create.objectExpression([create.property('value', value)])),
+  );
+  const wrapper = create.blockArrowFunction([], statements);
+  wrapper.async = true;
+  return create.expressionStatement(create.callExpression(wrapper, []));
+}
+
 function transpileToFullJS(
   originalProgram: es.Program,
   context: Context,
@@ -657,24 +708,29 @@ function transpileToFullJS(
   getGloballyDeclaredIdentifiers(program).forEach(id =>
     context.nativeStorage.previousProgramsIdentifiers.add(id),
   );
-  const transpiledProgram: es.Program = create.program([
+  const statements = [
     evallerReplacer(create.identifier(NATIVE_STORAGE_ID), new Set()),
     create.expressionStatement(create.identifier('undefined')),
     ...importNodes,
-    ...otherNodes,
-  ]);
+    ...(otherNodes as es.Statement[]),
+  ];
+  const isAsync = hasTopLevelAwait(program);
+  const transpiledProgram: es.Program = create.program(
+    isAsync ? [wrapInAsyncFunction(statements, usedIdentifiers)] : statements,
+  );
 
   const sourceMap = new SourceMapGenerator({ file: 'source' });
   const transpiled = generate(transpiledProgram, { sourceMap });
   const sourceMapJson = sourceMap.toJSON();
 
-  return { transpiled, sourceMapJson };
+  return { transpiled, sourceMapJson, isAsync };
 }
 
 /**
  * `isAsync` selects dual/async-mode compilation: every call routes through `await callIfFuncAndRightArgsAsync` instead
  * of the plain trampoline, and the whole chunk runs inside an async IIFE. Ignored for `Chapter.FULL_JS`
- * (`transpileToFullJS`), where modules are out of scope for now.
+ * (`transpileToFullJS`), where the
+ * program says itself what it awaits.
  */
 export function transpile(
   program: es.Program,

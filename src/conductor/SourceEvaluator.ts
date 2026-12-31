@@ -20,6 +20,7 @@ import {
   conductorManifestImporter,
   createConductorBundleImporter,
 } from './modules/conductorBundleImporter';
+import { ModuleCalls } from './modules/ModuleCalls';
 
 /** Fallback entrypoint path, used only if the host never names one. js-slang validates file paths
  * (`validateFilePath`), so this cannot simply be the empty string. */
@@ -27,7 +28,8 @@ const DEFAULT_ENTRYPOINT = '/program.js';
 
 /**
  * Runs JavaScript §1–4 under Conductor, on js-slang's transpiler, and Full JavaScript, on
- * `fullJSRunner`, which has no async mode: what follows about that is true of §1–4 only.
+ * `fullJSRunner`, where a program says itself what it awaits: what follows about async mode is
+ * true of §1–4 only.
  *
  * `evaluateChunk` is the only thing implemented here: as of conductor 0.8.3 `BasicEvaluator`
  * already owns the REPL loop, emits `RunnerStatus.EVAL_READY`/`RUNNING`/`ERROR` around each chunk,
@@ -68,7 +70,7 @@ const DEFAULT_ENTRYPOINT = '/program.js';
 abstract class SourceEvaluatorBase extends BasicEvaluator {
   private readonly context: Context;
   private readonly chapter: Chapter;
-  private readonly dataHandler = new SourceDataHandler();
+  protected readonly dataHandler = new SourceDataHandler();
   private entrypoint = DEFAULT_ENTRYPOINT;
 
   /** See the class doc's "Modules" section: once true, stays true for the rest of this evaluator's
@@ -203,6 +205,8 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
     return value;
   }
 
+  protected async finishChunk(): Promise<void> {}
+
   async evaluateChunk(chunk: string): Promise<Value> {
     const path = this.entrypoint;
     try {
@@ -240,6 +244,7 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
         Object.keys(this.context.nativeStorage.loadedModules).length > 0;
 
       this.reportErrors();
+      await this.finishChunk();
       return result.status === 'finished' ? this.toResult(result.value) : undefined;
     } catch (e) {
       // runFiles is not expected to throw — it reports through context.errors — so
@@ -297,8 +302,17 @@ export class SourceEvaluator4 extends SourceEvaluatorBase {
 
 /** All of JavaScript, run by the browser's engine, with what JavaScript §4 predeclares. */
 export class FullJSEvaluator extends SourceEvaluatorBase {
+  private readonly moduleCalls = new ModuleCalls();
+
   constructor(conductor: IRunnerPlugin) {
     super(conductor, Chapter.FULL_JS);
+    this.dataHandler.observeModuleCall = result => this.moduleCalls.track(result);
+  }
+
+  protected override async finishChunk(): Promise<void> {
+    for (const failure of await this.moduleCalls.unawaitedFailures()) {
+      this.conductor.sendError(unknownToConductorError(failure));
+    }
   }
 
   protected override toResult(value: Value): Value {

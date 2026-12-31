@@ -106,6 +106,12 @@ export async function sourceToModule(
       );
     }
     case 'object':
+      if (value instanceof Promise) {
+        throw new TypeError(
+          'A module function was given a promise, such as the result of a module function. ' +
+            'Use await to get its value.',
+        );
+      }
       if (Array.isArray(value)) {
         const properList = isProperList(value);
         const flatElements = properList ? flattenProperList(value) : value;
@@ -228,13 +234,17 @@ export async function moduleToSource(
       return new SourceOpaque(value);
     case DataType.CLOSURE: {
       const arity = await dh.closure_arity(value);
+      const call = async (args: Value[]) => {
+        const typedArgs = await Promise.all(args.map(a => sourceToModule(dh, a)));
+        const gen = dh.closure_call(value, typedArgs, DataType.ANY);
+        let step = await gen.next();
+        while (!step.done) step = await gen.next();
+        return moduleToSource(dh, step.value);
+      };
       const f = wrapUnsafe(
-        async (...args: Value[]) => {
-          const typedArgs = await Promise.all(args.map(a => sourceToModule(dh, a)));
-          const gen = dh.closure_call(value, typedArgs, DataType.ANY);
-          let step = await gen.next();
-          while (!step.done) step = await gen.next();
-          return moduleToSource(dh, step.value);
+        (...args: Value[]) => {
+          const result = call(args);
+          return dh.observeModuleCall?.(result) ?? result;
         },
         // Unlimited (`true`), whether or not the module closure is actually vararg:
         // `SourceDataHandler.closure_call` is the authoritative arity check regardless (it reports
