@@ -1,3 +1,4 @@
+import { parse } from 'acorn';
 import { parse as acornLooseParse } from 'acorn-loose';
 import type es from 'estree';
 
@@ -17,10 +18,14 @@ export type SourcePosition = { line: number; column: number };
  * the locations that the analysis is about.
  */
 export function looseParse(code: string): es.Program {
-  return acornLooseParse(code, {
-    ...ACORN_PARSE_OPTIONS,
-    locations: true,
-  });
+  const options = { ...ACORN_PARSE_OPTIONS, locations: true };
+  // acorn-loose guesses where a block ends from the indentation, even in code that needs no
+  // guessing, so it gets only the code that does not parse. `module` is for the imports.
+  try {
+    return parse(code, { ...options, sourceType: 'module' }) as es.Program;
+  } catch {
+    return acornLooseParse(code, options);
+  }
 }
 
 /**
