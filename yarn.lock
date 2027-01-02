@@ -1319,10 +1319,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sourceacademy/common-autocomplete@npm:^0.0.3":
-  version: 0.0.3
-  resolution: "@sourceacademy/common-autocomplete@npm:0.0.3"
-  checksum: 10c0/16abfa13c2f8649b3b9809a3cc880a67dd28696ed749904c46a4cd1ae6fcb99490a127dca390f2d32254c72131c56c92df3108ae4727fcd243ddd8936a161d58
+"@sourceacademy/common-autocomplete@npm:^0.0.4":
+  version: 0.0.4
+  resolution: "@sourceacademy/common-autocomplete@npm:0.0.4"
+  checksum: 10c0/23e7bf32956f9146b63faf1e00628dce4ded172317875e85ce2e7c042a17a6a9ad2167921305072e7be73b9ac8580622f5ad5e3bcebfd7bc0f6a75196a3ec352
   languageName: node
   linkType: hard
 
@@ -1361,14 +1361,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sourceacademy/runner-autocomplete@npm:^0.1.0":
-  version: 0.1.0
-  resolution: "@sourceacademy/runner-autocomplete@npm:0.1.0"
+"@sourceacademy/runner-autocomplete@npm:^0.1.1":
+  version: 0.1.1
+  resolution: "@sourceacademy/runner-autocomplete@npm:0.1.1"
   dependencies:
-    "@sourceacademy/common-autocomplete": "npm:^0.0.3"
+    "@sourceacademy/common-autocomplete": "npm:^0.0.4"
   peerDependencies:
     "@sourceacademy/conductor": ^1.0.0
-  checksum: 10c0/805b389113cdc80025b2136c9ec3e6e033e5786532b643be054ddd1a8f1da7f6730cfb32b267c56240792023f63a596afb9c3034b62d29b1f98077ff934abe9b
+  checksum: 10c0/14143bc1a0a951efce227a69b053444b9e83d7dbb37c07d4d6b3e8e5684e397c01d86db87c920721e36fa4578b3cdd4e6267b58a2a8ed951f63b9da86957cf8e
   languageName: node
   linkType: hard
 
@@ -2929,13 +2929,13 @@ __metadata:
     "@rollup/plugin-node-resolve": "npm:^16.0.3"
     "@rollup/plugin-replace": "npm:^6.0.3"
     "@rollup/plugin-terser": "npm:^1.0.0"
-    "@sourceacademy/common-autocomplete": "npm:^0.0.3"
+    "@sourceacademy/common-autocomplete": "npm:^0.0.4"
     "@sourceacademy/common-cse-machine": "npm:^0.6.0"
     "@sourceacademy/common-data-visualizer": "npm:^0.0.3"
     "@sourceacademy/common-editor-commands": "npm:^0.0.2"
     "@sourceacademy/common-stepper": "npm:^0.1.0"
     "@sourceacademy/conductor": "npm:^1.0.1"
-    "@sourceacademy/runner-autocomplete": "npm:^0.1.0"
+    "@sourceacademy/runner-autocomplete": "npm:^0.1.1"
     "@sourceacademy/runner-cse-machine": "npm:^4.0.0"
     "@sourceacademy/runner-data-visualizer": "npm:^0.1.0"
     "@sourceacademy/runner-editor-commands": "npm:^0.1.0"

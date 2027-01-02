@@ -72,6 +72,7 @@ const identifierRe = `[${identifierCharRe}][${identifierCharRe}0-9]*`;
  * list (which is exactly how the pre-Conductor version of this file drifted enough to need
  * per-chapter manual upkeep). */
 export function builtinsByMeta(chapter: Chapter): { functions: string[]; constants: string[] } {
+  if (chapter === Chapter.FULL_JS) return builtinsByMeta(Chapter.SOURCE_4);
   const symbols = [...miscJSON, ...mathJSON];
   if (chapter >= Chapter.SOURCE_2) symbols.push(...listJSON);
   if (chapter >= Chapter.SOURCE_3)

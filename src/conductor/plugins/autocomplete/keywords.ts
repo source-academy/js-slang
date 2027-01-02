@@ -15,7 +15,49 @@ const chapterKeywords: Partial<Record<Chapter, readonly string[]>> = {
   [Chapter.SOURCE_3]: ['while', 'for', 'break', 'continue', 'let'],
 };
 
+const fullJSKeywords = [
+  'async',
+  'await',
+  'break',
+  'case',
+  'catch',
+  'class',
+  'const',
+  'continue',
+  'debugger',
+  'default',
+  'delete',
+  'do',
+  'else',
+  'export',
+  'extends',
+  'finally',
+  'for',
+  'function',
+  'if',
+  'import',
+  'in',
+  'instanceof',
+  'let',
+  'new',
+  'of',
+  'return',
+  'static',
+  'super',
+  'switch',
+  'this',
+  'throw',
+  'try',
+  'typeof',
+  'var',
+  'void',
+  'while',
+  'with',
+  'yield',
+];
+
 export function getKeywords(chapter: Chapter): string[] {
+  if (chapter === Chapter.FULL_JS) return [...fullJSKeywords];
   const keywords: string[] = [];
   for (const [gate, words] of Object.entries(chapterKeywords)) {
     if (chapter >= Number(gate)) {

@@ -41,4 +41,10 @@ describe(stringify, () => {
     f.toReplString = () => 'str1';
     expect(stringify(f)).toEqual('str1');
   });
+
+  test('writes objects without a prototype', () => {
+    const object = Object.assign(Object.create(null), { a: 1 });
+    expect(stringify(object)).toEqual('{"a": 1}');
+    expect(stringify(Object.create(Object.create(null)))).toEqual('{}');
+  });
 });

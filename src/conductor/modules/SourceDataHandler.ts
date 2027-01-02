@@ -30,6 +30,8 @@ import {
   typeName,
 } from './errors';
 
+import type { Value } from '../../types';
+
 /** The zero value for each type that has one. `array_make` needs an explicit `init` for the rest. */
 const DEFAULT_VALUES = {
   [DataType.NUMBER]: { type: DataType.NUMBER, value: 0 },
@@ -70,6 +72,9 @@ const DEFAULT_VALUES = {
  */
 export class SourceDataHandler implements IDataHandler {
   readonly hasDataInterface = true as const;
+
+  /** Set to follow the calls that the program makes of module functions. */
+  observeModuleCall?: (result: Promise<Value>) => Promise<Value>;
 
   private readonly pairMap = new Map<
     PairIdentifier,

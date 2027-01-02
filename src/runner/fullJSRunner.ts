@@ -69,13 +69,15 @@ const fullJSRunner: Runner = async (program, context, { isPrelude }) => {
   fullJSEval(preEvalCode, context.nativeStorage);
 
   let transpiled;
+  let isAsync;
   let sourceMapJson: RawSourceMap | undefined;
   try {
-    ({ transpiled, sourceMapJson } = transpile(program, context, isPrelude));
+    ({ transpiled, sourceMapJson, isAsync } = transpile(program, context, isPrelude));
+    const result = fullJSEval(transpiled, context.nativeStorage);
     return {
       status: 'finished',
       context,
-      value: fullJSEval(transpiled, context.nativeStorage),
+      value: isAsync ? (await result).value : result,
     };
   } catch (error) {
     context.errors.push(

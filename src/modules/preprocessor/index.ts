@@ -3,11 +3,11 @@ import type es from 'estree';
 import type { IOptions } from '../..';
 import type { Context } from '../../types';
 import type { RecursivePartial } from '../../utils/typeUtils';
-import loadSourceModules from '../loader';
 import type { FileGetter } from '../moduleTypes';
 import analyzeImportsAndExports from './analyzer';
 import defaultBundler, { type Bundler } from './bundler';
 import parseProgramsAndConstructImportGraph from './linker';
+import loadModules from './loadModules';
 
 export type PreprocessResult =
   | {
@@ -63,7 +63,7 @@ export default async function preprocessFileImports(
   const { programs, topoOrder, sourceModulesToImport } = linkerResult;
 
   try {
-    await loadSourceModules(sourceModulesToImport, context, importOptions);
+    await loadModules(sourceModulesToImport, context, importOptions);
     // Run type checking on the programs after loading the source modules and their types.
     const linkerResult = await parseProgramsAndConstructImportGraph(
       files,

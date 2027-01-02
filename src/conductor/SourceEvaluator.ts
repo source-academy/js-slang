@@ -5,6 +5,7 @@ import { ModuleLoaderRunnerPlugin } from '@sourceacademy/runner-module-loader';
 import createContext from '../createContext';
 import { Chapter } from '../langs';
 import { runFiles } from '../runner';
+import { stringify } from '../utils/stringify';
 import { parse } from '../parser/parser';
 import type { SourceError } from '../errors/base';
 import type { Context, Value } from '../types';
@@ -15,17 +16,17 @@ import { registerEditorCommandsPlugin } from './plugins/editorCommands';
 import { SourceDataVisualizerRunnerPlugin } from './dataVisualizer/SourceDataVisualizerRunnerPlugin';
 import { isWarning, toConductorError, unknownToConductorError } from './errors';
 import { asInterfacableEvaluator, SourceDataHandler } from './modules/SourceDataHandler';
-import {
-  conductorManifestImporter,
-  createConductorBundleImporter,
-} from './modules/conductorBundleImporter';
+import { createConductorBundleImporter } from './modules/conductorBundleImporter';
+import { ModuleCalls } from './modules/ModuleCalls';
 
 /** Fallback entrypoint path, used only if the host never names one. js-slang validates file paths
  * (`validateFilePath`), so this cannot simply be the empty string. */
 const DEFAULT_ENTRYPOINT = '/program.js';
 
 /**
- * Runs Source §1–4 under Conductor, on js-slang's transpiler.
+ * Runs JavaScript §1–4 under Conductor, on js-slang's transpiler, and Full JavaScript, on
+ * `fullJSRunner`, where a program says itself what it awaits: what follows about async mode is
+ * true of §1–4 only.
  *
  * `evaluateChunk` is the only thing implemented here: as of conductor 0.8.3 `BasicEvaluator`
  * already owns the REPL loop, emits `RunnerStatus.EVAL_READY`/`RUNNING`/`ERROR` around each chunk,
@@ -38,9 +39,8 @@ const DEFAULT_ENTRYPOINT = '/program.js';
  * ## Modules
  *
  * `import` is wired to Conductor module plugins via `createConductorBundleImporter`, plugged into
- * the *existing* legacy preprocessing pipeline (`preprocessFileImports`, reached through
- * `runFiles`) as its `sourceBundleImporter` — see that importer's own doc for why this is
- * the chosen integration point rather than a parallel one. `dataHandler` (`SourceDataHandler`) is the
+ * the preprocessing pipeline (`preprocessFileImports`, reached through `runFiles`) as its
+ * `moduleImporter`. `dataHandler` (`SourceDataHandler`) is the
  * `IDataHandler` a loaded module's values are read through; it is registered as this evaluator's
  * `IInterfacableEvaluator` half via `asInterfacableEvaluator` so `ModuleLoaderRunnerPlugin` can use
  * both halves as one object, exactly mirroring py-slang's own evaluators.
@@ -66,15 +66,15 @@ const DEFAULT_ENTRYPOINT = '/program.js';
 abstract class SourceEvaluatorBase extends BasicEvaluator {
   private readonly context: Context;
   private readonly chapter: Chapter;
-  private readonly dataHandler = new SourceDataHandler();
+  protected readonly dataHandler = new SourceDataHandler();
   private entrypoint = DEFAULT_ENTRYPOINT;
 
   /** See the class doc's "Modules" section: once true, stays true for the rest of this evaluator's
    * lifetime, forcing every subsequent chunk onto the async transpilation path. */
   private hasEverLoadedAModule = false;
 
-  /** Registered only for §2+ — `draw_data` doesn't exist as a builtin below that, so there's no
-   * reason to register the plugin or have the host fetch its web bundle for a §1 user. */
+  // Registered for §2+ and Full JavaScript: `draw_data` is not a builtin of §1, so there's no
+  // reason to register the plugin or have the host fetch its web bundle for a §1 user.
   private readonly dataVisualizerPlugin?: SourceDataVisualizerRunnerPlugin;
 
   /** Every `set_timeout(f, t)` call still outstanding (see #2025), so `clear_all_timeout()` can
@@ -94,7 +94,7 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
       asInterfacableEvaluator(this, this.dataHandler),
     );
 
-    if (chapter >= Chapter.SOURCE_2) {
+    if (chapter >= Chapter.SOURCE_2 || chapter === Chapter.FULL_JS) {
       this.dataVisualizerPlugin = conductor.registerPlugin(SourceDataVisualizerRunnerPlugin);
       conductor.hostLoadPlugin(DATA_VISUALIZER_DIRECTORY_ID);
     }
@@ -143,16 +143,6 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
    * Captures the host's entrypoint name, so the file js-slang is asked to run is the one the host
    * actually named rather than a constant invented here. It is the map key and the entrypoint
    * argument below; `validateFilePath` and the module preprocessor's resolution both key off it.
-   *
-   * It deliberately does *not* reach reported errors. `runFiles` defaults
-   * `shouldAddFileName` to `Object.keys(files).length > 1` (`src/index.ts:258`), and this evaluator
-   * always passes exactly one file, so the linker parses without `sourceFile` and
-   * `error.location.source` stays undefined — meaning `toConductorError` renders `1:3: ...` rather
-   * than `/program.js:1:3: ...`. That is the wanted behaviour while there is only ever one file:
-   * js-slang's own default exists precisely to keep a redundant filename off every single-file
-   * diagnostic. When this evaluator grows real multi-file support (local imports, folder mode) it
-   * should pass `shouldAddFileName: true` at the same time, because then the filename genuinely
-   * disambiguates.
    */
   override async evaluateFile(fileName: string, fileContent: string): Promise<Value> {
     this.entrypoint = fileName;
@@ -200,28 +190,37 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
     );
   }
 
+  private importsAFile(chunk: string): boolean {
+    const program = parse(chunk, createContext(this.chapter));
+    return !!program?.body.some(
+      node => node.type === 'ImportDeclaration' && /^[./]/.test(String(node.source.value)),
+    );
+  }
+
+  protected toResult(value: Value): Value {
+    return value;
+  }
+
+  protected async finishChunk(): Promise<void> {}
+
   async evaluateChunk(chunk: string): Promise<Value> {
     const path = this.entrypoint;
     try {
       // The Conductor-era equivalent of the old frontend's DataVisualizer.clearWithData() on every
       // Run press — without this, rows from an earlier REPL entry keep accumulating into this one's.
       this.dataVisualizerPlugin?.resetRun();
-      this.warnIfDebuggerStatement(chunk);
-      const result = await runFiles({ [path]: chunk }, path, this.context, {
+      // Full JavaScript runs `debugger;` as the browser does
+      if (this.chapter !== Chapter.FULL_JS) this.warnIfDebuggerStatement(chunk);
+      // The chunk is the entrypoint's text; the files that it imports are the host's
+      const fileGetter = async (filePath: string) =>
+        filePath === path ? chunk : this.conductor.requestFile(filePath);
+      const result = await runFiles(fileGetter, path, this.context, {
+        // Which file an error is in matters only once there is more than one
+        shouldAddFileName: this.importsAFile(chunk),
         // See this class's doc on modules: forced on from the first chunk that ever imports
         // anything, and stays on — a later chunk may reference what that one bound.
         forceAsyncTranspile: this.hasEverLoadedAModule,
-        importOptions: {
-          sourceBundleImporter: createConductorBundleImporter(this.dataHandler),
-          // Tabs are a frontend UI concept from the legacy, non-Conductor module panels; Conductor
-          // modules don't have them, and there is nothing for this importer to fetch on their
-          // behalf. Loading them would just fail (or silently fetch nothing) on every import.
-          loadTabs: false,
-          // Without this, module *name resolution* (not loading) still hits the network — see
-          // conductorManifestImporter's own doc for why a permissive stand-in is correct here, not
-          // just convenient for testing.
-          resolverOptions: { manifestImporter: conductorManifestImporter },
-        },
+        importOptions: { moduleImporter: createConductorBundleImporter(this.dataHandler) },
       });
 
       // `loadedModules` reflects only *this* run's own imports (`loadSourceModules` replaces it
@@ -231,7 +230,8 @@ abstract class SourceEvaluatorBase extends BasicEvaluator {
         Object.keys(this.context.nativeStorage.loadedModules).length > 0;
 
       this.reportErrors();
-      return result.status === 'finished' ? result.value : undefined;
+      await this.finishChunk();
+      return result.status === 'finished' ? this.toResult(result.value) : undefined;
     } catch (e) {
       // runFiles is not expected to throw — it reports through context.errors — so
       // anything landing here is a bug in js-slang or a host failure. Report whatever we have.
@@ -283,5 +283,28 @@ export class SourceEvaluator3 extends SourceEvaluatorBase {
 export class SourceEvaluator4 extends SourceEvaluatorBase {
   constructor(conductor: IRunnerPlugin) {
     super(conductor, Chapter.SOURCE_4);
+  }
+}
+
+/** All of JavaScript, run by the browser's engine, with what JavaScript §4 predeclares. */
+export class FullJSEvaluator extends SourceEvaluatorBase {
+  private readonly moduleCalls = new ModuleCalls();
+
+  constructor(conductor: IRunnerPlugin) {
+    super(conductor, Chapter.FULL_JS);
+    this.dataHandler.observeModuleCall = result => this.moduleCalls.track(result);
+  }
+
+  protected override async finishChunk(): Promise<void> {
+    for (const failure of await this.moduleCalls.unawaitedFailures()) {
+      this.conductor.sendError(unknownToConductorError(failure));
+    }
+  }
+
+  protected override toResult(value: Value): Value {
+    // Written out, as `display` writes it: the value may be a function or an object that cannot be
+    // posted to the host, and a promise that is returned as it is would be awaited. A host quotes
+    // a string, but shows a `String` object as written.
+    return new String(stringify(value));
   }
 }

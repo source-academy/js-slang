@@ -132,18 +132,6 @@ const configs = {
     readme: 'README_MCE.md',
     dst: 'MCE/',
     libs: ['mce.js']
-  },
-  EV3: {
-    readme: 'EV3_README.md',
-    dst: 'EV3/',
-    libs: ['ev3.js']
-  },
-  EXTERNAL: {
-    "readme": "README_EXTERNAL.md",
-    "dst": "External libraries",
-    "libs": [
-      "ev3.js"
-    ]
   }
 }
 
@@ -154,6 +142,7 @@ const out_dir = 'docs/source'
 const jsdoc = 'node_modules/jsdoc/jsdoc.js'
 const template_location = 'docs/jsdoc/templates/template'
 const specs_dir = 'docs/specs'
+const redirects_dir = 'docs/redirects'
 
 /**
  * Build the documentations using JSDOC
@@ -292,6 +281,9 @@ async function prepare(silent) {
       })
     )
   )
+
+  // Pages that have moved away, so that their old addresses keep working
+  await fs.cp(redirects_dir, out_dir, { recursive: true })
 
   const makeProc = spawn('make', {
     cwd: specs_dir,

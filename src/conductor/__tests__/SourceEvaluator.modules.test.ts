@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import type { IModuleExport, IModulePlugin } from '@sourceacademy/conductor/module';
 
-import { SourceEvaluator2 } from '..';
+import { FullJSEvaluator, SourceEvaluator2 } from '..';
 import { SourceDataVisualizerRunnerPlugin } from '../dataVisualizer/SourceDataVisualizerRunnerPlugin';
 
 const num = (value: number): TypedValue<DataType.NUMBER> => ({ type: DataType.NUMBER, value });
@@ -251,3 +251,98 @@ async function drive<T>(gen: AsyncGenerator<void, T, undefined>): Promise<T> {
   while (!step.done) step = await gen.next();
   return step.value;
 }
+
+describe('FullJSEvaluator modules', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    ModuleLoaderRunnerPlugin.instance = null;
+    vi.useRealTimers();
+  });
+
+  /** An evaluator whose `fake` module exports `double`, which records what it is called with. */
+  async function setUp() {
+    const { plugin, errors, getDataHandler } = fakeConductor();
+    const evaluator = new FullJSEvaluator(plugin);
+    const dh = getDataHandler();
+    const calls: number[] = [];
+    const double = await dh.closure_make(
+      { args: [DataType.NUMBER], returnType: DataType.NUMBER },
+      // eslint-disable-next-line @typescript-eslint/require-await
+      async function* (a: TypedValue<DataType.NUMBER>) {
+        calls.push(a.value);
+        return num(a.value * 2);
+      },
+    );
+    ModuleLoaderRunnerPlugin.instance = {
+      // eslint-disable-next-line @typescript-eslint/require-await
+      requestModule: async () =>
+        ({
+          id: 'fake',
+          exports: [{ symbol: 'double', value: double }],
+          evaluator: dh,
+          initialise: () => {},
+        }) as unknown as IModulePlugin,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any;
+    const run = async (chunk: string) => String(await evaluator.evaluateChunk(chunk));
+    await run('import { double } from "fake";');
+    return { run, errors, calls };
+  }
+
+  test('awaits a module function at the top level', async () => {
+    const { run, errors } = await setUp();
+    expect(await run('await double(await double(1));')).toBe('4');
+    expect(errors).toEqual([]);
+  });
+
+  test('keeps what a chunk with await declares', async () => {
+    const { run, errors } = await setUp();
+    await run('const a = await double(1);\nfunction f() { return a + 1; }\nlet b = 10;');
+    await run('b = await double(b);');
+    expect(await run('f() + b;')).toBe('23');
+    expect(errors).toEqual([]);
+  });
+
+  test('gives the value of the last expression, though declarations follow it', async () => {
+    const { run } = await setUp();
+    expect(await run('await double(21);\nconst x = 1;')).toBe('42');
+    expect(await run('await double(21);\nif (true) {}')).toBe('undefined');
+    expect(await run('for await (const x of [double(1)]) { display(x); }')).toBe('undefined');
+  });
+
+  test('does not await a value that is a promise', async () => {
+    const { run } = await setUp();
+    expect(await run('await 1;\nPromise.resolve(5);')).toBe('[object Promise]');
+  });
+
+  test('reports an error of a chunk with await, and carries on', async () => {
+    const { run, errors } = await setUp();
+    await run('const a = await double(1);\nnull.x;');
+    expect(errors.map(e => e.message).join()).toContain('TypeError');
+    expect(await run('a;')).toBe('2');
+  });
+
+  test('runs a call that is not awaited before the chunk ends', async () => {
+    const { run, errors, calls } = await setUp();
+    await run('double(5);\n0;');
+    expect(calls).toEqual([5]);
+    expect(errors).toEqual([]);
+  });
+
+  test('reports the failure of a call that is not awaited', async () => {
+    const { run, errors } = await setUp();
+    await run('double(double(1));');
+    expect(errors.length).toBe(1);
+    expect(errors[0].message).toContain('Use await');
+  });
+
+  test('reports an awaited failure once', async () => {
+    const { run, errors } = await setUp();
+    await run('await double(double(1));');
+    expect(errors.length).toBe(1);
+    await run('double(1, 2).catch(() => {});');
+    expect(errors.length).toBe(1);
+  });
+});

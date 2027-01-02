@@ -9,7 +9,7 @@ import { parse } from '../parser/parser';
 import type { Context, Value } from '../types';
 import { EvaluatorSyntaxError } from '@sourceacademy/conductor/common';
 
-import { fetchRunConfig, STEPPER_STEP_CAP } from './cse/runConfig';
+import { STEPPER_STEP_CAP } from './cse/runConfig';
 import { registerAutoCompletePlugin } from './plugins/autocomplete';
 import { registerEditorCommandsPlugin } from './plugins/editorCommands';
 import { SourceDataVisualizerRunnerPlugin } from './dataVisualizer/SourceDataVisualizerRunnerPlugin';
@@ -110,8 +110,6 @@ abstract class SourceStepperEvaluatorBase extends BasicEvaluator {
         return undefined;
       }
 
-      const config = await fetchRunConfig(this.conductor);
-      this.stepper.setStepLimit(Math.min(config.stepLimit ?? STEPPER_STEP_CAP, STEPPER_STEP_CAP));
       await this.stepper.sendSteps(program);
 
       this.reportErrors();

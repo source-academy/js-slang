@@ -8,8 +8,6 @@ import {
   SourceErrorWithNode,
 } from '../errors/base';
 import type { Node } from '../types';
-import type { Chapter } from '../langs';
-import { getChapterName } from '../utils/misc';
 import { nonAlphanumericCharEncoding } from './preprocessor/filePaths';
 import type { ModuleDeclarationWithSource } from './moduleTypes';
 
@@ -36,24 +34,7 @@ abstract class ImportError<T extends Node | undefined> extends SourceErrorWithNo
 }
 
 /**
- * Error thrown at Import time when the configured modules server can't be reached.
- */
-export class ModuleConnectionError extends ImportError<ModuleDeclarationWithSource | undefined> {
-  private static message: string = `Unable to get modules.`;
-  private static elaboration: string = `You should check your Internet connection, and ensure you have used the correct module path.`;
-
-  public override explain() {
-    return ModuleConnectionError.message;
-  }
-
-  public override elaborate() {
-    return ModuleConnectionError.elaboration;
-  }
-}
-
-/**
- * Error thrown at import time when the requested module can't be found on the configured modules
- * server. If this error is thrown, it means that the modules server is reachable.
+ * Error thrown at import time when the requested module or file can't be found.
  */
 export class ModuleNotFoundError extends ImportError<ModuleDeclarationWithSource | undefined> {
   constructor(
@@ -69,33 +50,6 @@ export class ModuleNotFoundError extends ImportError<ModuleDeclarationWithSource
 
   public elaborate() {
     return 'You should check your import declarations, and ensure that all are valid modules.';
-  }
-}
-
-/**
- * Error thrown when the given module has a chapter restriction and the current
- * evaluation context is not of a high enough chapter
- */
-export class WrongChapterForModuleError extends ImportError<
-  ModuleDeclarationWithSource | undefined
-> {
-  constructor(
-    public readonly moduleName: string,
-    public readonly required: Chapter,
-    public readonly actual: Chapter,
-    node?: ModuleDeclarationWithSource,
-  ) {
-    super(node);
-  }
-
-  public override explain(): string {
-    const reqName = getChapterName(this.required);
-    const actName = getChapterName(this.actual);
-    return `${this.moduleName} needs at least ${reqName}, but you are using ${actName}`;
-  }
-
-  public override elaborate() {
-    return this.explain();
   }
 }
 

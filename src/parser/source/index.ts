@@ -47,9 +47,13 @@ export class SourceParser implements Parser<AcornOptions> {
       ) as unknown as es.Program;
     } catch (error) {
       if (error instanceof SyntaxError) {
+        // Acorn says where `await` may be used, which in these languages is nowhere
+        const message = error.message.includes("keyword 'await'")
+          ? "'await' is not allowed. Call a function, including one of a module, without it."
+          : error.toString();
         error = new FatalSyntaxError(
           positionToSourceLocation((error as any).loc, options?.sourceFile),
-          error.toString(),
+          message,
         );
       }
 

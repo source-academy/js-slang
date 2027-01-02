@@ -1,3 +1,4 @@
+import { parse } from 'acorn';
 import { parse as acornLooseParse } from 'acorn-loose';
 import type es from 'estree';
 
@@ -17,10 +18,14 @@ export type SourcePosition = { line: number; column: number };
  * the locations that the analysis is about.
  */
 export function looseParse(code: string): es.Program {
-  return acornLooseParse(code, {
-    ...ACORN_PARSE_OPTIONS,
-    locations: true,
-  });
+  const options = { ...ACORN_PARSE_OPTIONS, locations: true };
+  // acorn-loose guesses where a block ends from the indentation, even in code that needs no
+  // guessing, so it gets only the code that does not parse. `module` is for the imports.
+  try {
+    return parse(code, { ...options, sourceType: 'module' }) as es.Program;
+  } catch {
+    return acornLooseParse(code, options);
+  }
 }
 
 /**
@@ -34,6 +39,19 @@ export function findDeclaration(code: string, loc: SourcePosition): es.SourceLoc
     return null;
   }
   return findDeclarationNode(program, identifierNode)?.loc ?? null;
+}
+
+/**
+ * The name at `loc` if the code does not declare it, so that it can only be a name of the library.
+ * A position just after the name is not on it.
+ */
+export function findUndeclaredName(code: string, loc: SourcePosition): es.Identifier | null {
+  const program = looseParse(code);
+  const identifierNode = findIdentifierNode(program, loc);
+  if (!identifierNode?.loc || identifierNode.loc.end.column === loc.column) {
+    return null;
+  }
+  return findDeclarationNode(program, identifierNode) ? null : identifierNode;
 }
 
 /** The ranges of the scope of the name that is declared at `loc`; none if `loc` is not a declaration. */

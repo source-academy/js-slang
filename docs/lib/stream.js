@@ -1,5 +1,3 @@
-// \texttt{stream.js START} \begin{lstlisting}
-
 // Supporting streams in the Scheme style, following
 // "stream discipline"
 
@@ -348,5 +346,3 @@ function eval_stream(s, n) {
 function stream_ref(s, n) {
   return n === 0 ? head(s) : stream_ref(stream_tail(s), n - 1)
 }
-
-// \end{lstlisting} // \texttt{stream.js END}

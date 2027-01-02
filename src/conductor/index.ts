@@ -1,4 +1,5 @@
 export {
+  FullJSEvaluator,
   SourceEvaluator1,
   SourceEvaluator2,
   SourceEvaluator3,

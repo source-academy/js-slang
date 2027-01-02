@@ -1,7 +1,7 @@
 import { WEB_PLUGIN_ID } from '@sourceacademy/common-autocomplete';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { SourceEvaluator1, SourceEvaluator2, SourceEvaluator3 } from '..';
+import { SourceEvaluator1, SourceEvaluator2, SourceEvaluator3, SourceEvaluator4 } from '..';
 import { SourceDataVisualizerRunnerPlugin } from '../dataVisualizer/SourceDataVisualizerRunnerPlugin';
 import AutoCompletePlugin from '../plugins/autocomplete';
 
@@ -12,7 +12,7 @@ import AutoCompletePlugin from '../plugins/autocomplete';
  * just records every message sent, so a test can assert on what actually reached "the host" through
  * the real `sendDrawing`/`resetRun` methods, not a stand-in.
  */
-function fakeConductor() {
+function fakeConductor(files: Record<string, string> = {}) {
   const output: string[] = [];
   const errors: { message: string; name: string }[] = [];
   const dataVisualizerMessages: unknown[] = [];
@@ -29,7 +29,7 @@ function fakeConductor() {
       sendError: (e: { message: string; name: string }) => errors.push(e),
       sendResult: () => {},
       tryRequestInput: () => undefined,
-      requestFile: () => Promise.resolve(undefined),
+      requestFile: (path: string) => Promise.resolve(files[path]),
       requestChunk: () => Promise.resolve(''),
       updateStatus: () => {},
       registerPlugin: (pluginClass: unknown) => {
@@ -66,6 +66,47 @@ describe('SourceEvaluator', () => {
   });
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  describe('imports of other files', () => {
+    const FILES = {
+      '/playground/a.js': 'import { two } from "./lib/b.js";\nexport const a = two * 21;',
+      '/playground/lib/b.js': 'export const two = 2;',
+    };
+
+    test('the imported files are requested from the host, also for later chunks', async () => {
+      const { plugin, errors } = fakeConductor(FILES);
+      const evaluator = new SourceEvaluator4(plugin);
+      expect(
+        await evaluator.evaluateFile('/playground/program.js', 'import { a } from "./a.js";\na;'),
+      ).toBe(42);
+      expect(await evaluator.evaluateChunk('a + 1;')).toBe(43);
+      expect(errors).toEqual([]);
+    });
+
+    test('a file that does not exist is reported', async () => {
+      const { plugin, errors } = fakeConductor();
+      await new SourceEvaluator4(plugin).evaluateFile(
+        '/playground/program.js',
+        'import { a } from "./a.js";\na;',
+      );
+      expect(errors.map(e => e.message)).toEqual([expect.stringContaining("'./a.js' not found")]);
+    });
+
+    test('an error in an imported file names it', async () => {
+      const { plugin, errors } = fakeConductor({ '/playground/a.js': 'export const a = 1 + "x";' });
+      await new SourceEvaluator4(plugin).evaluateFile(
+        '/playground/program.js',
+        'import { a } from "./a.js";\na;',
+      );
+      expect(errors[0].message).toContain('/playground/a.js');
+    });
+
+    test('an error of a program without imports names no file', async () => {
+      const { plugin, errors } = fakeConductor();
+      await new SourceEvaluator4(plugin).evaluateFile('/playground/program.js', '1 + "x";');
+      expect(errors[0].message).not.toContain('program.js');
+    });
   });
 
   test('display() output reaches the host', async () => {

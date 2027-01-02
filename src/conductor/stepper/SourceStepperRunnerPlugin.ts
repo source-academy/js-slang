@@ -25,17 +25,11 @@ export const STEPS_PER_BATCH = 25;
  */
 export class SourceStepperRunnerPlugin extends BaseStepperRunnerPlugin<es.Program> {
   private readonly context: Context;
-  private stepLimit: number;
+  private readonly stepLimit: number;
 
   constructor(conduit: IConduit, channels: IChannel<never>[], context: Context, stepLimit: number) {
     super(conduit, channels);
     this.context = context;
-    this.stepLimit = stepLimit;
-  }
-
-  /** The host's step budget can change between runs, so it is set per run rather than at
-   * construction. py-slang shipped a hardcoded 1000 here and had to fix it (py-slang#427). */
-  setStepLimit(stepLimit: number): void {
     this.stepLimit = stepLimit;
   }
 

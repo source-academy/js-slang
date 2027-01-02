@@ -161,21 +161,6 @@ export function evaluate(program: es.Program, context: Context, options: IOption
   }
 }
 
-/**
- * Resumes evaluation after a breakpoint. Call only after `evaluate`, so that context.runtime.control and
- * context.runtime.stash are defined.
- */
-export function resumeEvaluate(context: Context) {
-  try {
-    context.runtime.isRunning = true;
-    return runCSEMachine(context, context.runtime.control!, context.runtime.stash!, -1, -1);
-  } catch (error) {
-    return new CseError(error);
-  } finally {
-    context.runtime.isRunning = false;
-  }
-}
-
 function evaluateImports(program: es.Program, context: Context) {
   try {
     const [importNodeMap] = filterImportDeclarations(program);

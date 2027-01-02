@@ -404,7 +404,8 @@ export function valueToStringDag(value: Value): StringDag {
       return convertArrayLike(v, v.replArrayContents(), v.replPrefix, v.replSuffix);
     } else {
       // use prototype chain to check if it is literal object
-      return Object.getPrototypeOf(v) === Object.prototype
+      // An object without a prototype, as Object.create(null) makes, has no toString
+      return Object.getPrototypeOf(v) === Object.prototype || typeof v.toString !== 'function'
         ? convertObject(v)
         : convertRepr(v.toString());
     }

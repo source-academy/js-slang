@@ -94,78 +94,40 @@ export class DirectedGraph {
   }
 
   /**
-   * Finds a cycle of nodes in the directed graph. This operates on the
-   * invariant that any nodes left over with a non-zero in-degree after
-   * Kahn's algorithm has been run is part of a cycle.
+   * Finds a cycle of nodes in the directed graph.
+   *
+   * Every node that Kahn's algorithm leaves with a non-zero in-degree has a predecessor
+   * that is also left over, so walking backwards always ends up going round a cycle.
+   * Walking forwards need not: a left over node can merely follow a cycle.
    *
    * @param inDegrees The number of edges coming into each node after
    *                  running Kahn's algorithm.
    */
   private findCycle(inDegrees: Map<string, number>): string[] {
-    // First, we pick any arbitrary node that is part of a cycle as our
-    // starting node.
-    let startingNodeInCycle: string | null = null;
-    for (const [node, inDegree] of inDegrees) {
-      if (inDegree !== 0) {
-        startingNodeInCycle = node;
-        break;
-      }
-    }
-    // By the invariant stated above, it is impossible that the starting
-    // node cannot be found. The lack of a starting node implies that
-    // all nodes have an in-degree of 0 after running Kahn's algorithm.
-    // This in turn implies that Kahn's algorithm was able to find a
-    // valid topological ordering & that the graph contains no cycles.
-    assert(
-      startingNodeInCycle !== null,
-      'There are no cycles in this graph. This should never happen.',
-    );
-
-    const cycle = [startingNodeInCycle];
-    // Then, we keep picking arbitrary nodes with non-zero in-degrees until
-    // we pick a node that has already been picked.
-    while (true) {
-      const currentNode = cycle[cycle.length - 1];
-
-      const neighbours = this.adjacencyList.get(currentNode);
-      if (neighbours === undefined) {
-        throw this.differentKeysError;
-      }
-      // By the invariant stated above, it is impossible that any node
-      // on the cycle has an in-degree of 0 after running Kahn's algorithm.
-      // An in-degree of 0 implies that the node is not part of a cycle,
-      // which is a contradiction since the current node was picked because
-      // it is part of a cycle.
-      assert(
-        neighbours.size > 0,
-        `Node '${currentNode}' has no incoming edges. This should never happen.`,
-      );
-
-      let nextNodeInCycle: string | null = null;
+    const predecessors = new Map<string, string>();
+    for (const [node, neighbours] of this.adjacencyList) {
+      if (inDegrees.get(node) === 0) continue;
       for (const neighbour of neighbours) {
-        if (inDegrees.get(neighbour) !== 0) {
-          nextNodeInCycle = neighbour;
-          break;
-        }
-      }
-      // By the invariant stated above, if the current node is part of a cycle,
-      // then one of its neighbours must also be part of the same cycle. This
-      // is because a cycle contains at least 2 nodes.
-      assert(
-        nextNodeInCycle !== null,
-        `None of the neighbours of node '${currentNode}' are part of the same cycle. This should never happen.`,
-      );
-
-      // If the next node we pick is already part of the cycle,
-      // we drop all elements before the first instance of the
-      // next node and return the cycle.
-      const nextNodeIndex = cycle.indexOf(nextNodeInCycle);
-      const isNodeAlreadyInCycle = nextNodeIndex !== -1;
-      cycle.push(nextNodeInCycle);
-      if (isNodeAlreadyInCycle) {
-        return cycle.slice(nextNodeIndex);
+        predecessors.set(neighbour, node);
       }
     }
+
+    let [node] = predecessors.keys();
+    assert(node !== undefined, 'There are no cycles in this graph. This should never happen.');
+
+    const path: string[] = [];
+    while (!path.includes(node)) {
+      path.push(node);
+      const predecessor = predecessors.get(node);
+      assert(
+        predecessor !== undefined,
+        `Node '${node}' has no left over predecessor. This should never happen.`,
+      );
+      node = predecessor;
+    }
+
+    // The walk went against the edges, so turn the cycle round
+    return [node, ...path.slice(path.indexOf(node)).reverse()];
   }
 
   /**

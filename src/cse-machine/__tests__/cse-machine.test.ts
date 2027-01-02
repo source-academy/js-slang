@@ -1,9 +1,7 @@
-import { test, vi } from 'vitest';
+import { test } from 'vitest';
 import { Chapter } from '../../langs';
 import { stripIndent } from '../../utils/formatters';
 import { expectFinishedResult, testSuccess } from '../../utils/testing';
-
-vi.mock(import('../../modules/loader/loaders'));
 
 const optionEC = { executionMethod: 'cse-machine' } as const;
 const optionEC3 = { chapter: Chapter.SOURCE_3, executionMethod: 'cse-machine' } as const;

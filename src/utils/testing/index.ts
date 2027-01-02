@@ -7,6 +7,7 @@ import { Chapter } from '../../langs';
 import type { Context, CustomBuiltIns } from '../../types';
 import type { RecursivePartial } from '../typeUtils';
 import { processTestOptions } from './misc';
+import { testModuleImporter } from './moduleImporter';
 import type { TestContext, TestOptions, TestResults } from './types';
 
 /**
@@ -87,7 +88,10 @@ export function runCode(
   options: RecursivePartial<IOptions> = {},
 ): Promise<Result> {
   const path = '/default.js';
-  return runFiles({ [path]: code }, path, context, options);
+  return runFiles({ [path]: code }, path, context, {
+    ...options,
+    importOptions: { moduleImporter: testModuleImporter, ...options.importOptions },
+  });
 }
 
 export async function testInContext(code: string, rawOptions: TestOptions) {
